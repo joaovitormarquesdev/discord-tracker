@@ -73,9 +73,11 @@ func (m *motor) decidir(agora time.Time, a activity, ok bool) (acao, activity) {
 		}
 		if m.foraDesde.IsZero() {
 			m.foraDesde = agora
-			return nada, a
+			if !urg { // pedido do menu (esconder app, trocar perfil): o status some já
+				return nada, a
+			}
 		}
-		if agora.Sub(m.foraDesde) >= apagarDepois {
+		if urg || agora.Sub(m.foraDesde) >= apagarDepois {
 			m.cron.sair(m.foraDesde) // o app deixou de ser usado quando saiu da lista, não quando o status sumiu
 			m.enviado, m.foraDesde = "", time.Time{}
 			return apagar_, a

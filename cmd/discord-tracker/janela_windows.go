@@ -5,6 +5,7 @@ package main
 import (
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -54,17 +55,26 @@ func janelaAtiva() (exe, titulo string) {
 	return j.exe, j.titulo
 }
 
-// janelas lista as janelas visíveis com título, da frente para trás (a em foco vem primeiro).
-func janelas() []janela {
-	var lista []janela
-	cb := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
+// O Windows limita os callbacks por processo (~2000) e nunca os libera: por isso o callback
+// do EnumWindows é criado uma única vez, e a lista vai numa variável de pacote.
+var (
+	enumMu    sync.Mutex
+	enumLista []janela
+	enumCb    = syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
 		if v, _, _ := pIsWindowVisible.Call(hwnd); v != 0 {
 			if j := infoJanela(hwnd); j.exe != "" && j.titulo != "" {
-				lista = append(lista, j)
+				enumLista = append(enumLista, j)
 			}
 		}
 		return 1
 	})
-	pEnumWindows.Call(cb, 0)
-	return lista
+)
+
+// janelas lista as janelas visíveis com título, da frente para trás (a em foco vem primeiro).
+func janelas() []janela {
+	enumMu.Lock()
+	defer enumMu.Unlock()
+	enumLista = nil
+	pEnumWindows.Call(enumCb, 0)
+	return enumLista
 }
