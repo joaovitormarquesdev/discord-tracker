@@ -147,6 +147,9 @@ func rodar(cfg config, regras []regra, u *ui) {
 		if ok && manual == "" && (cfg.desativado(a.Name) || !u.permitido(a.Name)) { // app desativado, escondido ou fora do perfil: nada é enviado
 			ok = false
 		}
+		if ok && a.DetalhesVisto != "" && u.visto() { // "Mostrar o que estou vendo": streamer, série
+			a.Details = a.DetalhesVisto
+		}
 		acao, a := m.decidir(agora, a, ok)
 		switch acao {
 		case apagar_:

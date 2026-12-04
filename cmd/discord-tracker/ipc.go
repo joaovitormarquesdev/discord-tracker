@@ -31,6 +31,7 @@ type activity struct {
 	SmallImage, SmallText string // ícone pequeno no canto do ícone grande
 	Exibir                int    // o que aparece na lista de membros: 0 nome do app, 1 segunda linha, 2 primeira linha
 	Tipo                  int    // 0 jogando, 2 ouvindo, 3 assistindo, 5 competindo
+	DetalhesVisto         string // 1ª linha com o que está vendo; só substitui Details com "Mostrar o que estou vendo" ligado (não é enviado)
 }
 
 // ipc fala o protocolo local do Discord (RPC por pipe): quadros de 8 bytes de cabeçalho + JSON.

@@ -24,8 +24,12 @@ type regra struct {
 	Numero   string `json:"numero"`        // regex com 1 grupo que acha o número (PR, issue) para {num}
 	Botao    string `json:"botao"`         // texto do botão clicável (aparece no perfil para os outros)
 	Link     string `json:"link"`          // URL do botão; aceita {projeto} e {num}; sem botão se faltar algum
-	re, reT  *regexp.Regexp
-	reN, reA *regexp.Regexp
+	// "Mostrar o que estou vendo" (menu, desligado por padrão): regex com 1 grupo que acha o que está
+	// sendo visto (streamer, série) e a 1ª linha usada no lugar de Detalhes quando a opção está ligada.
+	Visto         string `json:"visto"`
+	DetalhesVisto string `json:"detalhes_visto"` // aceita {visto}
+	re, reT       *regexp.Regexp
+	reN, reA, reV *regexp.Regexp
 }
 
 const (
@@ -182,11 +186,17 @@ var padrao = []regra{
 	web("jira", "Jira", icon8+"color/512/jira.png", "Cuidando de tarefas no Jira"),
 	{Exe: "spotify", Nome: "Spotify", Tipo: "ouvindo", Icone: icon8 + "color/512/spotify.png", Detalhes: "Ouvindo música"},
 	{Exe: navegadores, Regex: `(?:^|^\(\d+\) |[-–—] )YouTube(?: [-–—]|$)`, Nome: "YouTube", Tipo: "assistindo", Icone: icon8 + "color/512/youtube-play.png", Detalhes: "Vendo vídeos"},
-	{Exe: navegadores, Titulo: "twitch", Nome: "Twitch", Tipo: "assistindo", Icone: icon8 + "color/512/twitch.png", Detalhes: "Vendo lives"},
+	// Canal: "Gaules - Twitch". Só nome sem espaço (nome de usuário). Categorias de uma palavra têm o mesmo
+	// formato ("Minecraft - Twitch", "Esports - Twitch"), por isso o texto é neutro: serve para os dois casos.
+	{Exe: navegadores, Titulo: "twitch", Nome: "Twitch", Tipo: "assistindo", Icone: icon8 + "color/512/twitch.png", Detalhes: "Vendo lives",
+		Visto: `^(?:\(\d+\) )?(\w{3,25}) - Twitch$`, DetalhesVisto: "Na Twitch: {visto}"},
 	{Exe: navegadores, Regex: `(?:^|[-–—|] )Netflix(?: Brasil)?(?:$| [-–—|])`, Nome: "Netflix", Tipo: "assistindo", Icone: icon8 + "color/512/netflix.png", Detalhes: "Vendo algo na Netflix"},
 	{Exe: navegadores, Regex: `Prime Video`, Nome: "Prime Video", Tipo: "assistindo", Icone: icon8 + "color/512/amazon-prime-video.png", Detalhes: "Vendo algo no Prime Video"},
 	{Exe: navegadores, Regex: `^Disney\+|[|-] Disney\+`, Nome: "Disney+", Tipo: "assistindo", Icone: icon8 + "fluency/512/disney-plus.png", Detalhes: "Vendo algo no Disney+"},
-	{Exe: navegadores, Regex: `[-–—] Crunchyroll|^Crunchyroll`, Nome: "Crunchyroll", Tipo: "assistindo", Icone: icon8 + "color/512/crunchyroll.png", Detalhes: "Vendo animes na Crunchyroll"},
+	// Série: "JUJUTSU KAISEN em português brasileiro - Crunchyroll". O idioma é obrigatório: as páginas de lista
+	// ("Lista de Animes e Filmes - Crunchyroll") não o têm.
+	{Exe: navegadores, Regex: `[-–—] Crunchyroll|^Crunchyroll`, Nome: "Crunchyroll", Tipo: "assistindo", Icone: icon8 + "color/512/crunchyroll.png", Detalhes: "Vendo animes na Crunchyroll",
+		Visto: `^(.+?) (?:em português brasileiro|in English) - Crunchyroll$`, DetalhesVisto: "Vendo {visto}"},
 	{Exe: navegadores, Regex: `/ X$|^(?:\(\d+\) )?X$`, Nome: "X", Tipo: "assistindo", Icone: icon8 + "color/512/twitterx.png", Detalhes: "Vendo o X"},
 	{Exe: navegadores, Regex: `[|] LinkedIn$|^(?:\(\d+\) )?LinkedIn$`, Nome: "LinkedIn", Icone: icon8 + "color/512/linkedin.png", Detalhes: "No LinkedIn"},
 	{Exe: navegadores, Regex: `- Stack Overflow|^Stack Overflow`, Nome: "Stack Overflow", Icone: icon8 + "color/512/stackoverflow.png", Detalhes: "Procurando respostas no Stack Overflow"},
@@ -217,7 +227,7 @@ func (r *regra) preparar() bool {
 	for _, c := range []struct {
 		src string
 		dst **regexp.Regexp
-	}{{r.Projeto, &r.re}, {r.Numero, &r.reN}, {r.Arquivo, &r.reA}} {
+	}{{r.Projeto, &r.re}, {r.Numero, &r.reN}, {r.Arquivo, &r.reA}, {r.Visto, &r.reV}} {
 		if c.src == "" {
 			continue
 		}
@@ -299,12 +309,22 @@ func semNavegador(exeL, titulo string) []string {
 }
 
 func montar(regras []regra, exe, titulo, apenas string) (activity, bool) {
+	var achou activity
+	ok := false
 	for _, t := range semNavegador(strings.ToLower(exe), titulo) {
-		if a, ok := montarUm(regras, exe, t, apenas); ok {
-			return a, true
+		a, casou := montarUm(regras, exe, t, apenas)
+		switch {
+		case !casou:
+		case !ok:
+			achou, ok = a, true
+		case a.Name == achou.Name && achou.DetalhesVisto == "": // Edge: a versão sem o perfil pode trazer o que está sendo visto
+			achou.DetalhesVisto = a.DetalhesVisto
+		}
+		if ok && achou.DetalhesVisto != "" {
+			break
 		}
 	}
-	return activity{}, false
+	return achou, ok
 }
 
 func montarUm(regras []regra, exe, titulo, apenas string) (a activity, ok bool) {
@@ -337,6 +357,9 @@ func montarUm(regras []regra, exe, titulo, apenas string) (a activity, ok bool) 
 		}
 		if a.Details == "" {
 			a.Details = "Usando " + r.Nome
+		}
+		if visto := achar(r.reV, titulo); visto != "" && r.DetalhesVisto != "" {
+			a.DetalhesVisto = expandir(r.DetalhesVisto, r.Nome, map[string]string{"visto": visto})
 		}
 		if r.IconeP != "" {
 			a.SmallImage, a.SmallText = r.IconeP, r.TextoP

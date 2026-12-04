@@ -51,6 +51,13 @@ func (u *ui) manual() string {
 	return u.salvo.Manual
 }
 
+// visto: "Mostrar o que estou vendo" está ligado.
+func (u *ui) visto() bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.salvo.Visto
+}
+
 // definirPerfis recebe os perfis da config (chamado a cada recarga).
 func (u *ui) definirPerfis(p map[string][]string) {
 	u.mu.Lock()
@@ -268,6 +275,22 @@ func (u *ui) executar(apps, perfis, presets []string) {
 				definirManual(t)
 			} else {
 				caixa("Discord Tracker", "Copie primeiro um texto curto (de 2 a 60 caracteres) e tente de novo.")
+			}
+		})
+
+		// Mostrar o que estou vendo: streamer da Twitch, série da Crunchyroll (desligado por padrão)
+		vis := systray.AddMenuItemCheckbox("Mostrar o que estou vendo", "Streamer da Twitch, anime da Crunchyroll... no lugar do texto genérico", u.visto())
+		vis.Click(func() {
+			u.mu.Lock()
+			u.salvo.Visto = !u.salvo.Visto
+			ligado := u.salvo.Visto
+			u.salvo.salvar()
+			u.atualizarJa()
+			u.mu.Unlock()
+			if ligado {
+				vis.Check()
+			} else {
+				vis.Uncheck()
 			}
 		})
 
