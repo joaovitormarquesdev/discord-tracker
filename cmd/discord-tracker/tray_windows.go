@@ -81,6 +81,9 @@ func (u *ui) permitido(nome string) bool {
 func (u *ui) status(s string) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+	if u.texto == s {
+		return
+	}
 	u.texto = s
 	if u.item != nil {
 		u.item.SetTitle(s)
