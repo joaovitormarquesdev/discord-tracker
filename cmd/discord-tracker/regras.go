@@ -39,7 +39,8 @@ const (
 	terminais   = "windowsterminal,cmd,powershell,pwsh,conhost,alacritty,wezterm-gui,mintty,warp"
 	navegadores = "zen,firefox,chrome,msedge,brave,opera,vivaldi,arc,librewolf,waterfox"
 	// "· dono/repo · GitHub" (ou "· dono/repo@abc1234 · GitHub" em commits): o fim dos títulos do GitHub.
-	repoFim = `· ([\w.-]+/[\w.-]+)(?:@[0-9a-f]+)? · GitHub`
+	// Navegando dentro do site o GitHub tira o "· GitHub" e o título termina em "· dono/repo".
+	repoFim = `· ([\w.-]+/[\w.-]+)(?:@[0-9a-f]+)?(?: · GitHub|$)`
 	// Título do VS Code e derivados: "arquivo - projeto - App" ou "projeto - App".
 	arqEditor = `^(?:● )?(.+?\.\w+) - `
 	prjEditor = `(?:.* - )?(.+?) - %s\s*$`
@@ -112,7 +113,7 @@ var padrao = []regra{
 	{Exe: "claude", Nome: "Claude", Icone: icoClaude, Detalhes: "Conversando com o Claude"}, // app desktop
 	{Exe: navegadores, Regex: `(?:^|[-–—] )Claude(?: [-–—]|$)`, Nome: "Claude", Icone: icoClaude, Detalhes: "Conversando com o Claude"},
 	{Exe: "chatgpt", Nome: "ChatGPT", Icone: icon8 + "color/512/chatgpt.png", Detalhes: "Conversando com o ChatGPT"},
-	{Exe: navegadores, Regex: `(?:^|[-–—] )ChatGPT(?: [-–—]|$)`, Nome: "ChatGPT", Icone: icon8 + "color/512/chatgpt.png", Detalhes: "Conversando com o ChatGPT"},
+	{Exe: navegadores, Regex: `(?:^|[-–—|] )ChatGPT(?:$| [-–—|])|^ChatGPT: Chat,`, Nome: "ChatGPT", Icone: icon8 + "color/512/chatgpt.png", Detalhes: "Conversando com o ChatGPT"},
 	{Exe: navegadores, Regex: `(?:^|[-–—] )(?:Google )?Gemini(?: [-–—]|$)|^Conversa com o Gemini`, Nome: "Gemini", Icone: icon8 + "fluency/512/gemini-ai.png", Detalhes: "Conversando com o Gemini"},
 	{Exe: navegadores, Regex: `(?:^|[-–—] )Perplexity(?: [-–—]|$)`, Nome: "Perplexity", Icone: "https://github.com/perplexityai.png", Detalhes: "Pesquisando no Perplexity"},
 	{Exe: navegadores, Regex: `(?:^|[-–—] )DeepSeek(?: [-–—]|$)`, Nome: "DeepSeek", Icone: icon8 + "color/512/deepseek.png", Detalhes: "Conversando com o DeepSeek"},
@@ -128,7 +129,7 @@ var padrao = []regra{
 	ide("phpstorm64", "PhpStorm", icon8+"color/512/jetbrains.png"),
 	{Exe: "eclipse", Nome: "Eclipse", Icone: icon8 + "color/512/eclipse.png", Detalhes: "Programando no {nome}"},
 	{Exe: navegadores, Regex: `[-–—] Colab$|Google Colab`, Nome: "Google Colab", Icone: icon8 + "color/512/google-colab.png", Detalhes: "Rodando notebooks no Colab"},
-	{Exe: navegadores, Regex: `(?:^|[-–—] )Replit(?: [-–—]|$)`, Nome: "Replit", Icone: icon8 + "color/512/replit.png", Detalhes: "Programando no Replit"},
+	{Exe: navegadores, Regex: `(?:^|[-–—|] )Replit(?: [-–—|]|$)`, Nome: "Replit", Icone: icon8 + "color/512/replit.png", Detalhes: "Programando no Replit"},
 	web("codepen", "CodePen", icon8+"color/512/codepen.png", "Testando código no CodePen"),
 	{Exe: "photoshop", Nome: "Photoshop", Icone: icon8 + "color/512/adobe-photoshop.png", Detalhes: "Editando imagens no {nome}"},
 	{Exe: "adobe premiere pro", Nome: "Premiere Pro", Icone: icon8 + "color/512/adobe-premiere-pro.png", Detalhes: "Editando vídeo no {nome}"},
@@ -182,7 +183,7 @@ var padrao = []regra{
 	{Exe: "spotify", Nome: "Spotify", Tipo: "ouvindo", Icone: icon8 + "color/512/spotify.png", Detalhes: "Ouvindo música"},
 	{Exe: navegadores, Regex: `(?:^|^\(\d+\) |[-–—] )YouTube(?: [-–—]|$)`, Nome: "YouTube", Tipo: "assistindo", Icone: icon8 + "color/512/youtube-play.png", Detalhes: "Vendo vídeos"},
 	{Exe: navegadores, Titulo: "twitch", Nome: "Twitch", Tipo: "assistindo", Icone: icon8 + "color/512/twitch.png", Detalhes: "Vendo lives"},
-	{Exe: navegadores, Regex: `(?:^|[-–—] )Netflix(?: [-–—]|$)`, Nome: "Netflix", Tipo: "assistindo", Icone: icon8 + "color/512/netflix.png", Detalhes: "Vendo algo na Netflix"},
+	{Exe: navegadores, Regex: `(?:^|[-–—|] )Netflix(?: Brasil)?(?:$| [-–—|])`, Nome: "Netflix", Tipo: "assistindo", Icone: icon8 + "color/512/netflix.png", Detalhes: "Vendo algo na Netflix"},
 	{Exe: navegadores, Regex: `Prime Video`, Nome: "Prime Video", Tipo: "assistindo", Icone: icon8 + "color/512/amazon-prime-video.png", Detalhes: "Vendo algo no Prime Video"},
 	{Exe: navegadores, Regex: `^Disney\+|[|-] Disney\+`, Nome: "Disney+", Tipo: "assistindo", Icone: icon8 + "fluency/512/disney-plus.png", Detalhes: "Vendo algo no Disney+"},
 	{Exe: navegadores, Regex: `[-–—] Crunchyroll|^Crunchyroll`, Nome: "Crunchyroll", Tipo: "assistindo", Icone: icon8 + "color/512/crunchyroll.png", Detalhes: "Vendo animes na Crunchyroll"},
@@ -192,8 +193,6 @@ var padrao = []regra{
 	{Exe: navegadores, Regex: `[|] MDN|MDN Web Docs`, Nome: "MDN", Icone: "https://github.com/mdn.png", Detalhes: "Lendo a documentação do MDN"},
 	{Exe: "warp", Nome: "Warp", Icone: "https://github.com/warpdotdev.png", Detalhes: "Rodando comandos no {nome}"},
 	{Exe: "openbot", Nome: "OpenBot", Icone: "https://raw.githubusercontent.com/joaovitormarquesdev/discord-tracker/main/docs/icones/openbot.png", Detalhes: "Trabalhando com agentes de IA"}, // hospedado no próprio repositório
-	// Localhost: o título é o da própria página (ou "localhost:3000" quando ela não tem título).
-	{Exe: navegadores, Regex: `localhost|127\.0\.0\.1`, Nome: "Localhost", Icone: icon8 + "color/512/internet.png", Detalhes: "Testando o projeto no navegador"},
 	// Comandos no terminal: só aparecem se o título da janela trouxer o comando (CMD traz; PowerShell/Windows Terminal dependem do shell).
 	cmdTerm(`go test`, "Rodando testes em Go", "golang"),
 	cmdTerm(`npm (run )?test|yarn test|pnpm (run )?test|vitest|jest`, "Rodando testes (npm)", "nodejs"),
@@ -266,7 +265,49 @@ func expandir(tpl, nome string, v map[string]string) string {
 
 // montar escolhe a regra da janela e devolve a atividade; ok=false se nenhuma casar.
 // Com apenas != "", só consideram-se regras com esse Nome.
-func montar(regras []regra, exe, titulo, apenas string) (a activity, ok bool) {
+// O nome que o navegador põe no fim do título ("... - Google Chrome", "... — Zen Browser").
+//   - Família Firefox: " — " e o Zen pode mostrar o nome do espaço ("— Little Zen"): sai o último trecho com " — ".
+//   - Chrome, Brave, Opera, Vivaldi, Arc: " - " e o nome fixo do navegador.
+//   - Edge: "... - Perfil 1 — Microsoft Edge" (versões antigas: " - Microsoft Edge"), às vezes com
+//     " e mais N páginas" antes. Não dá para saber se o trecho antes do nome é o perfil ou parte da página,
+//     então o Edge gera duas versões do título: sem o nome do navegador e também sem o perfil.
+var (
+	sufixoFirefox  = regexp.MustCompile(` — [^—]+$`)
+	sufixoChromium = regexp.MustCompile(`(?i) - (?:google chrome|brave|opera|vivaldi|arc)$`)
+	sufixoEdge     = regexp.MustCompile(`(?i) [-—] microsoft\x{200b}? edge$`)
+	maisPaginas    = regexp.MustCompile(`(?i) (?:e mais \d+ páginas?|and \d+ more pages?)$`)
+	perfilEdge     = regexp.MustCompile(` - [^-—]+$`)
+)
+
+// semNavegador devolve o título sem o nome do navegador, para as regras poderem usar o fim do título ($).
+// Pode devolver mais de uma versão (Edge); vale a primeira que casar com alguma regra.
+func semNavegador(exeL, titulo string) []string {
+	switch exeL {
+	case "zen", "firefox", "librewolf", "waterfox":
+		return []string{sufixoFirefox.ReplaceAllString(titulo, "")}
+	case "chrome", "brave", "opera", "vivaldi", "arc":
+		return []string{sufixoChromium.ReplaceAllString(titulo, "")}
+	case "msedge":
+		if !sufixoEdge.MatchString(titulo) {
+			return []string{titulo}
+		}
+		t := sufixoEdge.ReplaceAllString(titulo, "")
+		semPerfil := maisPaginas.ReplaceAllString(perfilEdge.ReplaceAllString(t, ""), "")
+		return []string{maisPaginas.ReplaceAllString(t, ""), semPerfil}
+	}
+	return []string{titulo}
+}
+
+func montar(regras []regra, exe, titulo, apenas string) (activity, bool) {
+	for _, t := range semNavegador(strings.ToLower(exe), titulo) {
+		if a, ok := montarUm(regras, exe, t, apenas); ok {
+			return a, true
+		}
+	}
+	return activity{}, false
+}
+
+func montarUm(regras []regra, exe, titulo, apenas string) (a activity, ok bool) {
 	exeL, tituloL := strings.ToLower(exe), strings.ToLower(titulo)
 	for i := range regras {
 		r := &regras[i]
