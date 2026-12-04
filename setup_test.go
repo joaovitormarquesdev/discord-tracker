@@ -63,3 +63,74 @@ func TestBoasVindasMencionaOsPassos(t *testing.T) {
 		}
 	}
 }
+
+func TestNomeDoExe(t *testing.T) {
+	casos := map[string]string{"figma": "Figma", "obs-studio.exe": "Obs Studio", "Code.exe": "Code", "my_app": "My App", "7zFM": "7zfm"}
+	for in, want := range casos {
+		if got := nomeDoExe(in); got != want {
+			t.Errorf("nomeDoExe(%q) = %q, esperado %q", in, got, want)
+		}
+	}
+}
+
+func TestGravarRegra(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	os.WriteFile(p, []byte(`{"client_id":"123","desativados":["Netflix"],"regras":[{"exe":"figma","nome":"F"}]}`), 0o644)
+	if novo, err := gravarRegra(p, "Obs64.exe", "Obs64"); !novo || err != nil {
+		t.Fatalf("novo=%v err=%v", novo, err)
+	}
+	if novo, _ := gravarRegra(p, "figma", "Figma"); novo {
+		t.Error("não devia duplicar regra do mesmo programa")
+	}
+	if novo, _ := gravarRegra(p, "OBS64", "Outro"); novo {
+		t.Error("comparação de programa não pode diferenciar maiúsculas")
+	}
+	var m map[string]any
+	b, _ := os.ReadFile(p)
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	regras := m["regras"].([]any)
+	if len(regras) != 2 || m["client_id"] != "123" || len(m["desativados"].([]any)) != 1 {
+		t.Errorf("config errada: %s", b)
+	}
+	if r := regras[1].(map[string]any); r["exe"] != "obs64" || r["detalhes"] != "Usando {nome}" {
+		t.Errorf("regra nova errada: %v", r)
+	}
+	// a regra nova funciona de ponta a ponta
+	t.Setenv("DISCORD_TRACKER_DIR", filepath.Dir(p))
+	_, rs, err := carregar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, ok := montar(rs, "obs64", "OBS 30.0", ""); !ok || a.Details != "Usando Obs64" {
+		t.Errorf("regra gravada não casou: %+v", a)
+	}
+	if _, err := gravarRegra(p, "", "x"); err == nil {
+		t.Error("exe vazio devia dar erro")
+	}
+}
+
+func TestStatusManual(t *testing.T) {
+	if textoManual("  Estudando Go\r\nsegunda linha ") != "Estudando Go" {
+		t.Error("só a 1ª linha")
+	}
+	if textoManual("x") != "" || textoManual("   ") != "" {
+		t.Error("muito curto não vale")
+	}
+	if got := []rune(textoManual(strings.Repeat("ã", 100))); len(got) != 60 {
+		t.Errorf("devia cortar em 60, ficou %d", len(got))
+	}
+	p := presetsManuais([]string{"Estudando", "Revisando PRs", "x", "  "})
+	if len(p) != 5 || p[4] != "Revisando PRs" { // "Estudando" já existe; "x" e vazio não servem
+		t.Errorf("presets = %v", p)
+	}
+}
+
+func TestEstadoGuardaManual(t *testing.T) {
+	t.Setenv("DISCORD_TRACKER_DIR", t.TempDir())
+	estadoSalvo{Manual: "Em reunião"}.salvar()
+	if carregarEstado().Manual != "Em reunião" {
+		t.Error("manual não foi salvo")
+	}
+}

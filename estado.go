@@ -14,6 +14,7 @@ type estadoSalvo struct {
 	Bloqueados []string `json:"bloqueados"` // apps escondidos
 	Fixo       string   `json:"fixo"`       // app fixado em "Mostrar" ("" = automático)
 	Perfil     string   `json:"perfil"`     // perfil ativo ("" = todos os apps)
+	Manual     string   `json:"manual"`     // texto do status manual ("" = automático, pelo app em foco)
 }
 
 func caminhoEstado() string { return filepath.Join(filepath.Dir(caminhoConfig()), "estado.json") }

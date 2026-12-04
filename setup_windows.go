@@ -53,3 +53,11 @@ func areaDeTransferencia() string {
 }
 
 func abrirPortal() { exec.Command("cmd", "/c", "start", "", portalURL).Start() }
+
+// confirmar mostra uma pergunta Sim/Não do Windows.
+func confirmar(titulo, texto string) bool {
+	t, _ := syscall.UTF16PtrFromString(texto)
+	c, _ := syscall.UTF16PtrFromString(titulo)
+	r, _, _ := pMessageBoxW.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x24) // MB_YESNO | MB_ICONQUESTION
+	return r == 6                                                                                 // IDYES
+}

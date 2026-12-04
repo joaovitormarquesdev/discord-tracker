@@ -10,6 +10,9 @@ import (
 // versao é preenchida na compilação (-ldflags "-X main.versao=v0.1.0").
 var versao = "dev"
 
+// logoURL é o ícone usado no status manual (hospedado neste repositório).
+const logoURL = "https://raw.githubusercontent.com/joaovitormarquesdev/discord-tracker/main/docs/logo.png"
+
 func main() {
 	cfg, regras, err := carregar()
 	if len(os.Args) > 1 && (os.Args[1] == "--versao" || os.Args[1] == "--version") {
@@ -43,7 +46,7 @@ func main() {
 		perfis = append(perfis, p)
 	}
 	u.definirPerfis(cfg.Perfis)
-	u.executar(nomes(regras), perfis)
+	u.executar(nomes(regras), perfis, presetsManuais(cfg.StatusManual))
 }
 
 func rodar(cfg config, regras []regra, u *ui) {
@@ -103,13 +106,16 @@ func rodar(cfg config, regras []regra, u *ui) {
 		}
 		var a activity
 		var ok bool
-		if fixo := u.fixo(); fixo != "" { // app escolhido no menu: mostra ele, esteja ou não em foco
+		manual := u.manual()
+		if manual != "" { // status manual: um texto fixo no lugar do app em foco
+			a, ok = activity{Name: "Discord Tracker", Details: manual, LargeImage: logoURL, LargeText: "Discord Tracker"}, true
+		} else if fixo := u.fixo(); fixo != "" { // app escolhido no menu: mostra ele, esteja ou não em foco
 			a, ok = doApp(regras, fixo, lista)
 		} else {
 			exe, titulo := janelaAtiva()
 			a, ok = montar(regras, exe, titulo, "")
 		}
-		if ok && (cfg.desativado(a.Name) || !u.permitido(a.Name)) { // app desativado, escondido ou fora do perfil: nada é enviado
+		if ok && manual == "" && (cfg.desativado(a.Name) || !u.permitido(a.Name)) { // app desativado, escondido ou fora do perfil: nada é enviado
 			ok = false
 		}
 		acao, a := m.decidir(agora, a, ok)

@@ -12,6 +12,7 @@ type config struct {
 	ExibirNaLista string   `json:"exibir_na_lista"` // lista de membros mostra: "detalhes" (padrão), "estado" ou "nome"
 	SemBotoes     bool     `json:"sem_botoes"`      // true = não envia o botão com link
 	Desativados   []string `json:"desativados"`     // nomes de apps que nunca aparecem, ex.: ["YouTube", "Netflix"]
+	StatusManual  []string `json:"status_manual"`   // textos prontos do menu "Status manual", além dos padrão
 	Pausa         struct {
 		Das string `json:"das"` // "23:00"
 		Ate string `json:"ate"` // "07:00"

@@ -32,7 +32,9 @@ go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .
 ```
 
 ### Menu da bandeja
-Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · Abrir configuração · Sair. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
+Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Status manual** (um texto fixo, como "Estudando" ou "Em reunião", no lugar do automático; também aceita o texto copiado) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · **Adicionar app em foco...** · Abrir configuração · Sair.
+
+**Adicionar app em foco...**: clique, troque para o programa que quer mostrar e espere 5 s; o Discord Tracker pega essa janela e cria a regra ("Usando *nome*") na configuração, sem editar JSON. O app novo aparece nos menus na próxima vez que o programa abrir. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
 
 Quando você volta a um app, o tempo dele continua de onde parou (zera após 30 min fora), e o status só troca depois de 10 s com o novo app em foco.
 
@@ -71,6 +73,7 @@ Opções gerais:
 - `"exibir_na_lista"`: `"detalhes"` (padrão), `"estado"` ou `"nome"`, o que aparece na lista de membros.
 - `"sem_botoes": true` desliga o botão com link.
 - `"pausa": {"das": "23:00", "ate": "07:00"}` desliga o status nesse horário.
+- `"status_manual": ["Revisando PRs"]` acrescenta textos à lista do menu **Status manual**.
 - `"perfis": {"Trabalho": ["VS Code", "GitHub"]}` cria perfis para o menu.
 
 Suas regras valem antes das padrão. Campos de uma regra: `exe` (programas, minúsculas, sem `.exe`, separados por vírgula), `titulo` (trecho do título), `regex` (o título precisa casar), `nome`, `tipo`, `icone` e `icone_pequeno` (URLs de PNG), `detalhes` e `estado` (aceitam `{nome}`, `{projeto}`, `{linguagem}` e `{num}`), `projeto`, `arquivo` e `numero` (regex com 1 grupo aplicadas ao título), `botao` e `link` (botão clicável). Para ver o que seria enviado agora: `.\discord-tracker.exe --teste`; a versão: `--versao`.
