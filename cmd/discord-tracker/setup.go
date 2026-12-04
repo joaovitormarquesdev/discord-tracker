@@ -45,7 +45,7 @@ func gravarClientID(caminho, id string) error {
 	if err := os.MkdirAll(filepath.Dir(caminho), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(caminho, append(b, '\n'), 0o644)
+	return gravarAtomico(caminho, append(b, '\n'))
 }
 
 const textoBoasVindas = "Bem-vindo ao Discord Tracker!\n\n" +
@@ -99,7 +99,7 @@ func gravarRegra(caminho, exe, nome string) (bool, error) {
 	if err := os.MkdirAll(filepath.Dir(caminho), 0o755); err != nil {
 		return false, err
 	}
-	return true, os.WriteFile(caminho, append(b, '\n'), 0o644)
+	return true, gravarAtomico(caminho, append(b, '\n'))
 }
 
 // presetsManuais: textos prontos do "Status manual" (os da config vêm depois, sem repetir).

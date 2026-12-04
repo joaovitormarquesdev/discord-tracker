@@ -29,7 +29,7 @@ func carregarEstado() (e estadoSalvo) {
 func (e estadoSalvo) salvar() {
 	sort.Strings(e.Bloqueados)
 	if b, err := json.MarshalIndent(e, "", "  "); err == nil {
-		os.WriteFile(caminhoEstado(), b, 0o644)
+		gravarAtomico(caminhoEstado(), b)
 	}
 }
 

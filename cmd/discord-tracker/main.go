@@ -34,8 +34,9 @@ func main() {
 	if !instanciaUnica() { // duas cópias brigariam pelo mesmo status
 		return
 	}
+	criarConfig()
 	u := novaUI()
-	if cfg.ClientID == "" { // primeira execução: guia o usuário até o Developer Portal
+	if cfg.ClientID == "" && err == nil { // primeira execução: guia o usuário até o Developer Portal (config quebrada não é primeira execução)
 		go func() {
 			caixa("Discord Tracker", textoBoasVindas)
 			abrirPortal()
@@ -58,6 +59,7 @@ func rodar(cfg config, regras []regra, u *ui) {
 		conn   *ipc
 		m      motor
 		modCfg time.Time
+		errCfg error // config com erro: o aviso fica na bandeja até ser corrigida
 	)
 	soltar := func() { // fecha a conexão (o Discord apaga o status sozinho)
 		if conn != nil {
@@ -71,7 +73,7 @@ func rodar(cfg config, regras []regra, u *ui) {
 			soltar()
 		}
 	}
-	for ; ; u.esperar() {
+	for ; ; u.esperar(m.urgente) { // pedido do menu ainda pendente: volta em minUrgente, não em 5 s
 		if u.urgente.Swap(false) {
 			m.forcar()
 		}
@@ -82,10 +84,10 @@ func rodar(cfg config, regras []regra, u *ui) {
 				if novo.ClientID != cfg.ClientID {
 					soltar()
 				}
-				cfg, regras = novo, rs
+				cfg, regras, errCfg = novo, rs, nil
 				u.definirPerfis(novo.Perfis)
 			} else {
-				u.status("Config inválida: " + err.Error())
+				errCfg = err
 			}
 		}
 		agora := time.Now()
@@ -93,6 +95,10 @@ func rodar(cfg config, regras []regra, u *ui) {
 		u.atualizarHoje(m.hoje)
 		lista := janelas()
 		u.marcarAbertos(abertos(regras, lista))
+		if errCfg != nil {
+			u.status("Config inválida: " + errCfg.Error())
+			continue
+		}
 		if cfg.ClientID == "" {
 			u.status("Falta o client_id (menu > Abrir configuração)")
 			continue

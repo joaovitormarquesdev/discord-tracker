@@ -23,8 +23,42 @@ func TestPrimeiraExecucaoCriaConfig(t *testing.T) {
 	if len(regras) != len(padrao) {
 		t.Errorf("devia ter as %d regras padrão, tem %d", len(padrao), len(regras))
 	}
+	// só ler (--versao, --teste) não cria arquivo nenhum
+	if _, err := os.Stat(filepath.Join(d, "config.json")); !os.IsNotExist(err) {
+		t.Error("carregar não deve criar o config.json")
+	}
+	criarConfig()
 	if _, err := os.Stat(filepath.Join(d, "config.json")); err != nil {
 		t.Error("config.json não foi criado")
+	}
+	if cfg, _, err := carregar(); err != nil || cfg.ClientID != "" {
+		t.Errorf("modelo criado inválido: cfg=%+v err=%v", cfg, err)
+	}
+}
+
+func TestCriarConfigNaoSobrescreve(t *testing.T) {
+	d := pastaTemp(t)
+	p := filepath.Join(d, "config.json")
+	os.WriteFile(p, []byte(`{"client_id":"999"}`), 0o644)
+	criarConfig()
+	if b, _ := os.ReadFile(p); string(b) != `{"client_id":"999"}` {
+		t.Errorf("config do usuário foi alterada: %s", b)
+	}
+}
+
+func TestGravarAtomicoNaoDeixaTemporario(t *testing.T) {
+	d := t.TempDir()
+	p := filepath.Join(d, "x.json")
+	for _, s := range []string{"um", "dois"} { // a segunda gravação substitui um arquivo que já existe
+		if err := gravarAtomico(p, []byte(s)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if b, _ := os.ReadFile(p); string(b) != "dois" {
+		t.Errorf("conteúdo %q, esperado dois", b)
+	}
+	if _, err := os.Stat(p + ".tmp"); !os.IsNotExist(err) {
+		t.Error("ficou o arquivo temporário")
 	}
 }
 
@@ -107,7 +141,7 @@ func TestAppsDesativados(t *testing.T) {
 
 func TestModeloDaPrimeiraExecucaoEhJSONValido(t *testing.T) {
 	pastaTemp(t)
-	carregar()
+	criarConfig()
 	b, _ := os.ReadFile(caminhoConfig())
 	var cfg config
 	if err := json.Unmarshal(b, &cfg); err != nil {

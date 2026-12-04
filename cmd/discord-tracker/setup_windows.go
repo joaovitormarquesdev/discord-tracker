@@ -3,7 +3,6 @@
 package main
 
 import (
-	"os/exec"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -52,7 +51,20 @@ func areaDeTransferencia() string {
 	return strings.TrimSpace(syscall.UTF16ToString(u))
 }
 
-func abrirPortal() { exec.Command("cmd", "/c", "start", "", portalURL).Start() }
+func abrirPortal() { abrir(portalURL) }
+
+var pShellExecuteW = syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")
+
+// abrir abre um link ou arquivo no programa padrão do Windows, sem console piscando
+// e sem o cmd interpretar caracteres como & no caminho.
+func abrir(alvo string) {
+	op, _ := syscall.UTF16PtrFromString("open")
+	a, err := syscall.UTF16PtrFromString(alvo)
+	if err != nil {
+		return
+	}
+	pShellExecuteW.Call(0, uintptr(unsafe.Pointer(op)), uintptr(unsafe.Pointer(a)), 0, 0, 1) // SW_SHOWNORMAL
+}
 
 // confirmar mostra uma pergunta Sim/Não do Windows.
 func confirmar(titulo, texto string) bool {
