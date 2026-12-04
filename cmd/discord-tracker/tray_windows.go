@@ -308,6 +308,7 @@ func (u *ui) executar(apps, perfis, presets []string) {
 		systray.AddMenuItem("Abrir o Discord Developer Portal", "Para criar o aplicativo e copiar o Application ID").Click(abrirPortal)
 		systray.AddMenuItem("Colar Application ID", "Usa o ID que está na área de transferência").Click(func() { u.colarID() })
 		systray.AddMenuItem("Abrir configuração", "").Click(abrirConfig)
+		systray.AddMenuItem("Procurar atualização", "Vê no GitHub se saiu versão nova").Click(func() { go u.procurarAtualizacao(true) })
 		systray.AddSeparator()
 		systray.AddMenuItem("Sair", "").Click(systray.Quit)
 	}, func() {})

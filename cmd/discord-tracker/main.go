@@ -31,11 +31,19 @@ func main() {
 		fmt.Printf("janela: %s | %q\nconfig: %s\natividade: %+v (casou=%v) erro-config=%v\n", exe, titulo, caminhoConfig(), a, ok, err)
 		return
 	}
-	if !instanciaUnica() { // duas cópias brigariam pelo mesmo status
+	unica := instanciaUnica
+	if len(os.Args) > 1 && os.Args[1] == "--atualizado" { // aberto pela atualização: a versão antiga ainda está fechando
+		unica = func() bool { return esperarInstancia(15 * time.Second) }
+	}
+	if !unica() { // duas cópias brigariam pelo mesmo status
 		return
 	}
+	limparAntigo()
 	criarConfig()
 	u := novaUI()
+	if !cfg.SemAtualizar {
+		go u.verificarSempre()
+	}
 	if cfg.ClientID == "" && err == nil { // primeira execução: guia o usuário até o Developer Portal (config quebrada não é primeira execução)
 		go func() {
 			caixa("Discord Tracker", textoBoasVindas)
