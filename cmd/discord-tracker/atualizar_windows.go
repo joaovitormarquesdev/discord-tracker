@@ -23,11 +23,21 @@ var (
 	recusada    string     // versão que o usuário disse "não" nesta sessão: não pergunta de novo
 )
 
-// limparAntigo apaga o .exe anterior que ficou da última atualização.
+// limparAntigo apaga o .exe anterior que ficou da última atualização. Logo depois de atualizar, o antigo
+// ainda está fechando e o Windows não deixa apagar: tenta por até 30 s, em segundo plano.
 func limparAntigo() {
-	if exe, err := os.Executable(); err == nil {
-		os.Remove(exe + ".old")
+	exe, err := os.Executable()
+	if err != nil {
+		return
 	}
+	go func() {
+		for i := 0; i < 30; i++ {
+			if err := os.Remove(exe + ".old"); err == nil || os.IsNotExist(err) {
+				return
+			}
+			time.Sleep(time.Second)
+		}
+	}()
 }
 
 // esperarInstancia: depois de uma atualização o programa antigo ainda está fechando; espera ele soltar o mutex.
@@ -69,9 +79,9 @@ func (u *ui) procurarAtualizacao(manual bool) {
 		}
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctxChecar, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	l, err := ultimaVersao(ctx, urlUltima)
+	l, err := ultimaVersao(ctxChecar, urlUltima)
 	if err != nil {
 		if manual {
 			caixa("Discord Tracker", "Não consegui verificar atualizações: "+err.Error())
@@ -92,6 +102,9 @@ func (u *ui) procurarAtualizacao(manual bool) {
 		return
 	}
 	u.status("Baixando " + l.Tag + "...")
+	// prazo do download começa depois do "Sim" (a pergunta pode ficar aberta por quanto tempo for)
+	ctx, cancelBaixar := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancelBaixar()
 	if err := atualizarPara(ctx, l); err != nil {
 		caixa("Discord Tracker", "A atualização não deu certo: "+err.Error()+"\n\nO programa continua na versão "+versao+". Você pode baixar a nova em "+repoURL+"/releases/latest")
 		u.status("Atualização falhou")
@@ -126,6 +139,7 @@ func atualizarPara(ctx context.Context, l lancamento) error {
 	if err := exec.Command(exe, "--atualizado").Start(); err != nil {
 		os.Remove(exe)
 		os.Rename(velho, exe)
+		instanciaUnica() // continua na versão antiga: pega a trava de volta
 		return err
 	}
 	return nil

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -32,7 +33,15 @@ type lancamento struct {
 	} `json:"assets"`
 }
 
-var clienteHTTP = &http.Client{Timeout: 30 * time.Second}
+// clienteHTTP: prazo só para conectar e para o servidor começar a responder. O tempo total fica com o
+// contexto de quem chama, para internet lenta conseguir baixar o .exe inteiro.
+var clienteHTTP = &http.Client{Transport: &http.Transport{
+	Proxy:                 http.ProxyFromEnvironment,
+	DialContext:           (&net.Dialer{Timeout: 15 * time.Second}).DialContext,
+	TLSHandshakeTimeout:   15 * time.Second,
+	ResponseHeaderTimeout: 30 * time.Second,
+	IdleConnTimeout:       30 * time.Second,
+}}
 
 // numerosVersao lê "v1.2.3" em [1 2 3]; ok=false para "dev" ou formato estranho.
 func numerosVersao(v string) (n [3]int, ok bool) {
@@ -126,7 +135,7 @@ func baixarVerificado(ctx context.Context, l lancamento, prefixo, destino string
 	if err != nil {
 		return err
 	}
-	campos := strings.Fields(string(b)) // "hash" ou "hash  discord-tracker.exe"
+	campos := strings.Fields(strings.TrimPrefix(string(b), bom)) // "hash" ou "hash  discord-tracker.exe" (aceita BOM)
 	if len(campos) == 0 || len(campos[0]) != 64 {
 		return errors.New("arquivo .sha256 inválido")
 	}
@@ -157,3 +166,6 @@ func baixarVerificado(ctx context.Context, l lancamento, prefixo, destino string
 	}
 	return err
 }
+
+// bom: marca que o Bloco de Notas e o PowerShell põem no começo de arquivos de texto.
+const bom = "\uFEFF"

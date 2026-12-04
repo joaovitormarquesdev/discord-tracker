@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestVersaoMaisNova(t *testing.T) {
@@ -95,5 +96,33 @@ func TestBaixarVerificado(t *testing.T) {
 func TestPrefixoDownloadEhDoRepositorio(t *testing.T) {
 	if prefixoDownload != repoURL+"/releases/download/" {
 		t.Errorf("prefixo %q não bate com o repositório %q", prefixoDownload, repoURL)
+	}
+}
+
+// .sha256 salvo com BOM (Bloco de Notas/PowerShell) também vale; corpo lento não estoura prazo fixo.
+func TestBaixarComBOMELento(t *testing.T) {
+	exe := make([]byte, 64<<10)
+	mux := http.NewServeMux()
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	prefixo := srv.URL + "/dl/"
+	mux.HandleFunc("/dl/sha", func(w http.ResponseWriter, r *http.Request) { fmt.Fprintf(w, "\ufeff%s  %s\r\n", hashDe(exe), nomeExe) })
+	mux.HandleFunc("/dl/exe", func(w http.ResponseWriter, r *http.Request) {
+		for i := 0; i < len(exe); i += 16 << 10 { // em pedaços, com pausa: simula internet lenta
+			w.Write(exe[i : i+16<<10])
+			w.(http.Flusher).Flush()
+			time.Sleep(200 * time.Millisecond)
+		}
+	})
+	l := lancamento{Tag: "v9.0.0"}
+	l.Assets = append(l.Assets, struct {
+		Nome string `json:"name"`
+		URL  string `json:"browser_download_url"`
+	}{nomeExe, prefixo + "exe"}, struct {
+		Nome string `json:"name"`
+		URL  string `json:"browser_download_url"`
+	}{nomeExe + ".sha256", prefixo + "sha"})
+	if err := baixarVerificado(context.Background(), l, prefixo, filepath.Join(t.TempDir(), "x.exe")); err != nil {
+		t.Fatal(err)
 	}
 }

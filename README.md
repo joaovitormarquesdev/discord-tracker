@@ -121,7 +121,7 @@ O programa acorda a cada 5 s, olha a janela em foco e só fala com o Discord qua
 - Nunca vão para o Discord: nome de arquivo, título de vídeo ou música, título completo de aba.
 - **Nomes de projeto e repositório vão para o Discord:** no VS Code (e parecidos) aparece o nome da pasta do projeto, e no GitHub o `dono/repositório` aparece no texto do status e no link do botão. Em projeto ou repositório privado, isso expõe o nome dele. `"sem_botoes": true` tira só o botão; para não mostrar nada, coloque o app em **Esconder apps** (ou em `"desativados"`, ex.: `["GitHub"]`).
 - Sem conta, sem token de usuário, sem telemetria. Os ícones são links que o próprio Discord carrega.
-- **Atualização:** ao abrir e a cada 6 h, o programa pergunta ao GitHub qual é a última versão (só isso; nada seu é enviado). Se houver uma nova, ele pergunta antes de baixar, confere o SHA-256 publicado na release e abre de novo sozinho. Desligue com `"sem_atualizar": true`.
+- **Atualização:** ao abrir e a cada 6 h, o programa pergunta ao GitHub qual é a última versão (só isso; nada seu é enviado). Se houver uma nova, ele pergunta antes de baixar, confere o SHA-256 publicado na release e abre de novo sozinho. O SHA-256 vem da mesma release (não é uma assinatura): ele protege contra download corrompido ou trocado no caminho, não contra alguém com acesso ao repositório. Desligue com `"sem_atualizar": true`.
 
 ## Desenvolvimento
 ```powershell
