@@ -20,6 +20,8 @@ const chaveRun = `Software\Microsoft\Windows\CurrentVersion\Run`
 
 type ui struct {
 	pausado atomic.Bool
+	urgente atomic.Bool // o usuário mexeu no menu: o laço principal manda o status já
+	acordar chan struct{}
 	mu      sync.Mutex
 	texto   string
 	item    *systray.MenuItem
@@ -32,7 +34,7 @@ type ui struct {
 }
 
 func novaUI() *ui {
-	return &ui{texto: "Iniciando...", salvo: carregarEstado(), apps: map[string]*systray.MenuItem{},
+	return &ui{acordar: make(chan struct{}, 1), texto: "Iniciando...", salvo: carregarEstado(), apps: map[string]*systray.MenuItem{},
 		abertos: map[string]bool{}, visivel: map[string]bool{}, hoje: map[string]*systray.MenuItem{}}
 }
 
@@ -136,6 +138,7 @@ func (u *ui) executar(apps, perfis, presets []string) {
 			u.mu.Lock()
 			u.salvo.Fixo = nome
 			u.salvo.salvar()
+			u.atualizarJa()
 			u.mu.Unlock()
 			if nome == "" {
 				auto.Check()
@@ -192,6 +195,7 @@ func (u *ui) executar(apps, perfis, presets []string) {
 				}
 				u.salvo.Bloqueados = novos
 				u.salvo.salvar()
+				u.atualizarJa()
 			})
 		}
 
@@ -204,6 +208,7 @@ func (u *ui) executar(apps, perfis, presets []string) {
 				u.mu.Lock()
 				u.salvo.Perfil = nome
 				u.salvo.salvar()
+				u.atualizarJa()
 				u.mu.Unlock()
 				if nome == "" {
 					todos.Check()
@@ -234,6 +239,7 @@ func (u *ui) executar(apps, perfis, presets []string) {
 			u.mu.Lock()
 			u.salvo.Manual = txt
 			u.salvo.salvar()
+			u.atualizarJa()
 			u.mu.Unlock()
 			if txt == "" {
 				autoM.Check()
@@ -276,6 +282,7 @@ func (u *ui) executar(apps, perfis, presets []string) {
 
 		pausa := systray.AddMenuItem("Pausar", "")
 		pausa.Click(func() {
+			defer u.atualizarJa()
 			if u.pausado.Load() {
 				u.pausado.Store(false)
 				pausa.SetTitle("Pausar")
@@ -383,5 +390,22 @@ func (u *ui) adicionarApp() {
 	default:
 		u.status("App adicionado: " + nome)
 		caixa("Discord Tracker", "Pronto! \""+nome+"\" já funciona.\n\nPara escolher o nome, o ícone ou o texto, use \"Abrir configuração\". Ele só aparece nos menus Mostrar e Esconder depois que você reabrir o Discord Tracker.")
+	}
+}
+
+// atualizarJa acorda o laço principal para aplicar já o que o usuário escolheu no menu, sem esperar a próxima checagem.
+func (u *ui) atualizarJa() {
+	u.urgente.Store(true)
+	select {
+	case u.acordar <- struct{}{}:
+	default:
+	}
+}
+
+// esperar dorme até a próxima checagem, ou menos se o usuário mexer no menu.
+func (u *ui) esperar() {
+	select {
+	case <-u.acordar:
+	case <-time.After(intervalo):
 	}
 }

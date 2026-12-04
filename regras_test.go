@@ -187,7 +187,7 @@ func TestAppsNovosETipos(t *testing.T) {
 		{"zen", "How to X - Stack Overflow — Zen Browser", "Stack Overflow", "Procurando respostas no Stack Overflow", 0},
 		{"zen", "Array - JavaScript | MDN — Zen Browser", "MDN", "Lendo a documentação do MDN", 0},
 		{"zen", "Netflix — Zen Browser", "Netflix", "Vendo algo na Netflix", 3},
-		{"zen", "streamer - Twitch — Zen Browser", "Twitch", "Vendo lives", 0},
+		{"zen", "streamer - Twitch — Zen Browser", "Twitch", "Vendo lives", 3},
 		{"windsurf", "main.go - app - Windsurf", "Windsurf", "Escrevendo Go", 0},
 		{"zed", "app — main.go", "Zed", "Programando no Zed", 0},
 	}

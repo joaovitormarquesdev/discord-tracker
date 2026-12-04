@@ -50,6 +50,8 @@ Em vez do app em foco, a bandeja pode mostrar um texto fixo. Cada um dos prontos
 <td align="center"><img src="docs/icones/manual-pausa.png" width="120" alt="Fazendo uma pausa"><br><sub><b>Fazendo uma pausa</b></sub></td>
 </tr></table>
 
+O verbo do cartão acompanha o status: **Estudando** aparece como "Assistindo", **Em reunião** como "Ouvindo" e **Focado** como "Competindo" (o Discord só oferece Jogando, Ouvindo, Assistindo e Competindo). Escolher um status na bandeja atualiza o Discord na hora.
+
 Textos seus (menu **Usar o texto copiado** ou `status_manual` na config) usam o logo do projeto.
 
 ## O que aparece
@@ -73,7 +75,7 @@ Textos seus (menu **Usar o texto copiado** ou `status_manual` na config) usam o 
 | Eclipse, PhpStorm, Google Colab, Replit, CodePen | Programando no Eclipse, Rodando notebooks no Colab... | programa ou título da aba |
 | CMD, PowerShell, Git Bash, Warp, Windows Terminal | Rodando comandos no *terminal* | programa |
 
-O cartão pode dizer **Jogando**, **Assistindo**, **Ouvindo** ou **Competindo** (campo `tipo` da regra); o texto livre do Discord não dá para mudar. No GitHub também aparece um **botão clicável** no perfil (para outras pessoas; o Discord não mostra o botão no seu próprio perfil): Ver PR, Ver issue, Ver repositório ou Ver perfil.
+O cartão pode dizer **Jogando**, **Assistindo**, **Ouvindo** ou **Competindo** (campo `tipo` da regra). Nos apps: vídeo e redes (YouTube, Netflix, Prime Video, Disney+, Crunchyroll, Twitch, X) = Assistindo; Spotify, Zoom e Google Meet = Ouvindo; o resto = Jogando; o texto livre do Discord não dá para mudar. No GitHub também aparece um **botão clicável** no perfil (para outras pessoas; o Discord não mostra o botão no seu próprio perfil): Ver PR, Ver issue, Ver repositório ou Ver perfil.
 
 Funciona com a **aba ativa** do navegador (o título da janela traz o título da aba). Só o nome do repositório vai para o Discord, nunca o título da página.
 

@@ -1,0 +1,10 @@
+name: Sugestão de app ou melhoria
+description: Quer que o status reconheça outro app, ou uma ideia nova
+labels: [enhancement]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: O que você gostaria de ver?
+      description: "Para app novo: o nome, e (se souber) o nome do programa no Gerenciador de Tarefas ou o título da aba."
+    validations: { required: true }

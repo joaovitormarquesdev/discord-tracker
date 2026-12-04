@@ -71,7 +71,10 @@ func rodar(cfg config, regras []regra, u *ui) {
 			soltar()
 		}
 	}
-	for ; ; time.Sleep(intervalo) {
+	for ; ; u.esperar() {
+		if u.urgente.Swap(false) {
+			m.forcar()
+		}
 		// recarrega a config quando o arquivo muda
 		if fi, err := os.Stat(caminhoConfig()); err == nil && fi.ModTime() != modCfg {
 			modCfg = fi.ModTime()

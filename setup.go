@@ -148,5 +148,13 @@ func atividadeManual(texto string) activity {
 		icone = raw + "icones/" + f
 	}
 	return activity{Name: "Discord Tracker", Details: texto, LargeImage: icone, LargeText: "Discord Tracker",
-		Botao: "Conhecer o Discord Tracker", Link: repoURL}
+		Botao: "Conhecer o Discord Tracker", Link: repoURL, Tipo: tiposManuais[strings.ToLower(texto)]}
+}
+
+// tiposManuais: o verbo do cartão que mais combina com cada texto pronto (o Discord só tem Jogando, Ouvindo,
+// Assistindo e Competindo). Quem não está aqui (texto próprio, "Fazendo uma pausa") fica em Jogando.
+var tiposManuais = map[string]int{
+	"estudando":  3, // Assistindo: aulas, leitura
+	"em reunião": 2, // Ouvindo: a conversa da chamada
+	"focado":     5, // Competindo: contra as distrações
 }

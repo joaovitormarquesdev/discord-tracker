@@ -148,3 +148,58 @@ func TestSuspensaoNaoInflaOContador(t *testing.T) {
 		t.Errorf("hoje = %v, esperado 5s", m.hoje["OpenBot"])
 	}
 }
+
+func TestPedidoDoMenuVaiSemEsperar(t *testing.T) {
+	var m motor
+	m.decidir(em(0), app("VS Code", "Escrevendo Go"), true)
+	// sem pedido, a troca espera: 3 s depois do envio ainda não vai
+	if ac, _ := m.decidir(em(3), app("Discord Tracker", "Em reunião"), true); ac != nada {
+		t.Fatal("sem pedido, a troca de app tem que esperar")
+	}
+	m.forcar() // o usuário escolheu o status manual no menu
+	if ac, a := m.decidir(em(4), app("Discord Tracker", "Em reunião"), true); ac != enviar || a.Details != "Em reunião" {
+		t.Fatalf("com pedido do menu devia enviar já: %v %+v", ac, a)
+	}
+	// o pedido vale uma vez só
+	if ac, _ := m.decidir(em(5), app("Discord Tracker", "Em reunião"), true); ac != nada {
+		t.Error("não devia reenviar o mesmo status")
+	}
+	if ac, _ := m.decidir(em(6), app("VS Code", "Escrevendo Go"), true); ac != nada {
+		t.Error("a troca automática seguinte volta a esperar")
+	}
+}
+
+func TestPedidoDoMenuRespeitaPisoDe2s(t *testing.T) {
+	var m motor
+	m.decidir(em(0), app("Discord Tracker", "Estudando"), true)
+	m.forcar()
+	if ac, _ := m.decidir(em(1), app("Discord Tracker", "Focado"), true); ac != nada {
+		t.Fatal("menos de 2 s depois do último envio: espera")
+	}
+	if ac, a := m.decidir(em(2), app("Discord Tracker", "Focado"), true); ac != enviar || a.Details != "Focado" {
+		t.Fatalf("o pedido continua valendo e vai aos 2 s: %v %+v", ac, a)
+	}
+	// vários cliques seguidos nunca passam de 1 envio a cada 2 s
+	var envios int
+	m.forcar()
+	for s := 3; s < 23; s++ {
+		m.forcar()
+		if ac, _ := m.decidir(em(s), app("Discord Tracker", "Texto "+string(rune('A'+s))), true); ac == enviar {
+			envios++
+		}
+	}
+	if envios > 10 {
+		t.Errorf("%d envios em 20 s", envios)
+	}
+}
+
+func TestMudarSoOTipoOuIconeReenvia(t *testing.T) {
+	var m motor
+	a := activity{Name: "Discord Tracker", Details: "Estudando", Tipo: 3}
+	m.decidir(em(0), a, true)
+	a.Tipo = 2
+	m.forcar()
+	if ac, _ := m.decidir(em(5), a, true); ac != enviar {
+		t.Error("mudou o tipo do cartão: precisa reenviar")
+	}
+}

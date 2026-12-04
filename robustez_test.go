@@ -330,3 +330,41 @@ func BenchmarkDecidir(b *testing.B) {
 		m.decidir(agora, a, true)
 	}
 }
+
+// Cada app usa o verbo do cartão que combina: vídeo = Assistindo, música/reunião = Ouvindo, o resto = Jogando.
+func TestTiposDosApps(t *testing.T) {
+	_, rs, _ := carregarPadrao()
+	casos := []struct {
+		exe, titulo string
+		tipo        int
+	}{
+		{"zen", "Vídeo - YouTube", 3}, {"zen", "Filme | Prime Video", 3}, {"zen", "Disney+ | Filme", 3}, {"zen", "Anime - Crunchyroll", 3},
+		{"zen", "Série - Netflix", 3}, {"zen", "streamer - Twitch", 3}, {"zen", "Home / X", 3},
+		{"spotify", "Música", 2}, {"zoom", "Zoom Meeting", 2}, {"zen", "Meet - abc-defg-hij", 2},
+		{"code", "a.go - p - Visual Studio Code", 0}, {"slack", "geral - Slack", 0}, {"photoshop", "x.psd", 0}, {"obsidian", "Notas", 0},
+	}
+	for _, c := range casos {
+		if a, ok := montar(rs, c.exe, c.titulo, ""); !ok || a.Tipo != c.tipo {
+			t.Errorf("%s | %q: tipo %d (ok=%v), esperado %d", c.exe, c.titulo, a.Tipo, ok, c.tipo)
+		}
+	}
+	// só existem 4 verbos válidos no Discord para este tipo de status
+	for _, r := range padrao {
+		if v := tipoDe(r.Tipo); v != 0 && v != 2 && v != 3 && v != 5 {
+			t.Errorf("%s: tipo inválido %d", r.Nome, v)
+		}
+	}
+}
+
+func TestTiposDoStatusManual(t *testing.T) {
+	esperado := map[string]int{"Estudando": 3, "Em reunião": 2, "Focado": 5, "Fazendo uma pausa": 0, "Texto meu": 0}
+	for txt, tipo := range esperado {
+		a := atividadeManual(txt)
+		if a.Tipo != tipo {
+			t.Errorf("%q: tipo %d, esperado %d", txt, a.Tipo, tipo)
+		}
+		if m := montarAtividade(&a); tipo > 0 && m["type"] != tipo {
+			t.Errorf("%q: o tipo não chegou no JSON: %v", txt, m["type"])
+		}
+	}
+}
