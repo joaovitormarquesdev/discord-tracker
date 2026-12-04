@@ -252,6 +252,16 @@ func TestAppsNovosDaV012(t *testing.T) {
 		{"msedge", "Feed | LinkedIn - Pessoal - Microsoft​ Edge", "LinkedIn", "No LinkedIn", ""},
 		{"zen", "(1) Página Inicial / X — Little Zen", "X", "Vendo o X", ""},
 		{"chrome", "Home / X - Google Chrome", "X", "Vendo o X", ""},
+		// achados do Revisor: o trecho antes do nome do Chrome é da página, não perfil
+		{"chrome", "Planejamento - Claude - Google Chrome", "Claude", "Conversando com o Claude", ""},
+		{"brave", "Rascunho - ChatGPT - Brave", "ChatGPT", "Conversando com o ChatGPT", ""},
+		{"opera", "Vídeo - YouTube - Opera", "YouTube", "Vendo vídeos", ""},
+		{"chrome", "Como fazer X - Stack Overflow - Google Chrome", "Stack Overflow", "Procurando respostas no Stack Overflow", ""},
+		// Edge atual: "- Perfil — Microsoft Edge" (travessão), às vezes com "e mais N páginas"
+		{"msedge", "Planejamento - Claude - Perfil 1 — Microsoft​ Edge", "Claude", "Conversando com o Claude", ""},
+		{"msedge", "Feed / X - Perfil 1 — Microsoft​ Edge", "X", "Vendo o X", ""},
+		{"msedge", "Feed | LinkedIn e mais 3 páginas - Pessoal — Microsoft Edge", "LinkedIn", "No LinkedIn", ""},
+		{"msedge", "Feed | LinkedIn - Microsoft Edge", "LinkedIn", "No LinkedIn", ""},
 		{"zen", "ChatGPT: Chat, Work, Create & Code with AI — Little Zen", "ChatGPT", "Conversando com o ChatGPT", ""},
 		{"zen", "Netflix Brasil - assistir a séries online, assistir a filmes online — Little Zen", "Netflix", "Vendo algo na Netflix", ""},
 		{"zen", "Transform your business and become a Self-Driving Company | Replit — Little Zen", "Replit", "Programando no Replit", ""},
@@ -266,6 +276,12 @@ func TestAppsNovosDaV012(t *testing.T) {
 	}
 	if a, _ := montar(rs, "zen", "Corrige bugs by joao · Pull Request #3 · joao/faro — Little Zen", ""); a.Link != "https://github.com/joao/faro/pull/3" {
 		t.Errorf("link do PR: %q", a.Link)
+	}
+	// notícias e blogs que só citam o nome não são o site
+	for _, tt := range []string{"ChatGPT: 10 dicas para usar melhor — Blog — Zen Browser", "Netflix Brasil anuncia nova série — G1 — Zen Browser"} {
+		if a, ok := montar(rs, "zen", tt, ""); ok && (a.Name == "ChatGPT" || a.Name == "Netflix") {
+			t.Errorf("%q casou errado com %q", tt, a.Name)
+		}
 	}
 	// não pode confundir: título comum com X ou LinkedIn no meio, e navegador sem relação
 	for _, tt := range []string{"Como usar o X do Excel - Google", "Receita de bolo", "LinkedIn Learning notes.txt"} {
