@@ -9,6 +9,8 @@ Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você
 <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-5865F2">
 </p>
 
+<p align="center"><img src="docs/screenshots/perfil.png" width="420" alt="Cartão de atividade no perfil do Discord"><br><sub>Como aparece no perfil: VS Code com o ícone da linguagem no canto, projeto e tempo.</sub></p>
+
 Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e mostra, por exemplo, **"Usando VS Code · Editando meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~15 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC.
 
 ## O que aparece
