@@ -2,30 +2,63 @@ package main
 
 import "testing"
 
+// carregarPadrao: só as regras padrão, sem tocar no disco.
+func carregarPadrao() (config, []regra, error) {
+	var rs []regra
+	for _, r := range padrao {
+		if r.preparar() {
+			rs = append(rs, r)
+		}
+	}
+	return config{}, rs, nil
+}
+
+func TestPadraoValido(t *testing.T) {
+	for _, r := range padrao {
+		c := r
+		if !c.preparar() {
+			t.Errorf("regra inválida: %+v", r)
+		}
+	}
+}
+
 func TestMontar(t *testing.T) {
 	_, regras, _ := carregarPadrao()
+	gh := func(titulo, det, estado string) struct{ exe, titulo, det, estado string } {
+		return struct{ exe, titulo, det, estado string }{"zen", titulo, det, estado}
+	}
 	casos := []struct{ exe, titulo, det, estado string }{
-		{"WindowsTerminal", "✳ Claude Code", "Usando Claude Code", ""},
-		{"Code", "main.go - discord-tracker - Visual Studio Code", "Usando VS Code", "Editando discord-tracker"},
-		{"Code", "discord-tracker - Visual Studio Code", "Usando VS Code", "Editando discord-tracker"},
-		{"Code", "● main.go - meu - app - Visual Studio Code", "Usando VS Code", "Editando app"},
+		{"WindowsTerminal", "✳ Claude Code", "Programando com o Claude Code", ""},
+		{"Code", "main.go - discord-tracker - Visual Studio Code", "Escrevendo Go", "no projeto discord-tracker"},
+		{"Code", "discord-tracker - Visual Studio Code", "Usando VS Code", "no projeto discord-tracker"},
+		{"Code", "● app.tsx - meu - app - Visual Studio Code", "Escrevendo TypeScript (React)", "no projeto app"},
 		{"Code", "Visual Studio Code", "Usando VS Code", ""},
-		{"Obsidian", "Início - Projetos - Obsidian v1.8", "Usando Obsidian", ""},
-		{"zen", "Fix timeout by joao · Pull Request #11 · matheusmongarde/garimpo · GitHub", "Revisando PR", "matheusmongarde/garimpo"},
-		{"zen", "Rastro volta vazio · Issue #10 · matheusmongarde/garimpo · GitHub", "Vendo issue", "matheusmongarde/garimpo"},
-		{"zen", "joaovitormarquesdev/faro: fork · GitHub", "No GitHub", "joaovitormarquesdev/faro"},
-		{"zen", "GitHub - joao/faro: fork", "Vendo repositório", "joao/faro"},
-		{"zen", "fix: timeout · joao/faro@a1b2c3d · GitHub", "Vendo commit", "joao/faro"},
-		{"zen", "Commits · joao/faro · GitHub", "Vendo commits", "joao/faro"},
-		{"zen", "Actions · joao/faro · GitHub", "Vendo Actions", "joao/faro"},
-		{"zen", "Comparing main...feat/x · joao/faro · GitHub", "Comparando branches", "joao/faro"},
-		{"zen", "Open a pull request · joao/faro · GitHub", "Abrindo PR", "joao/faro"},
-		{"zen", "faro/src/main.go at main · joao/faro · GitHub", "Lendo código", "joao/faro"},
-		{"zen", "fix/timeout x by joao · Pull Request #3 · joao/faro · GitHub", "Revisando PR", "joao/faro"},
-		{"zen", "Releases · joao/faro · GitHub", "Vendo releases", "joao/faro"},
-		{"chrome", "Claude", "", ""}, // aba do Claude no navegador não é Claude Code
-		{"OpenBot", "OpenBot", "Usando OpenBot", ""},
-		{"cmd", "Prompt", "No terminal", ""},
+		{"Cursor", "util.py - api - Cursor", "Escrevendo Python", "no projeto api"},
+		{"idea64", "meu-app – Main.java", "Programando no IntelliJ IDEA", "no projeto meu-app"},
+		{"Obsidian", "Início - Projetos - Obsidian v1.8", "Organizando notas", ""},
+		{"Docker Desktop", "Docker Desktop", "Cuidando de containers", ""},
+		{"figma", "Design – Figma", "Desenhando interfaces no Figma", ""},
+		{"zen", "Vercel Dashboard – Vercel", "Cuidando de deploys na Vercel", ""},
+		gh("Fix timeout by joao · Pull Request #11 · matheusmongarde/garimpo · GitHub", "Revisando PR", "matheusmongarde/garimpo"),
+		gh("Rastro volta vazio · Issue #10 · matheusmongarde/garimpo · GitHub", "Vendo issue", "matheusmongarde/garimpo"),
+		gh("joaovitormarquesdev/faro: fork · GitHub", "Vendo repositório", "joaovitormarquesdev/faro"),
+		gh("GitHub - joao/faro: fork", "Vendo repositório", "joao/faro"),
+		// home de repositório no navegador: sem "GitHub" no título
+		gh("joao/discord-tracker: Show on Discord what you are doing. — Zen Browser", "Vendo repositório", "joao/discord-tracker"),
+		gh("joao/discord-tracker — Zen Browser", "Vendo repositório", "joao/discord-tracker"),
+		gh("fix: timeout · joao/faro@a1b2c3d · GitHub", "Vendo commit", "joao/faro"),
+		gh("Commits · joao/faro · GitHub", "Vendo commits", "joao/faro"),
+		gh("Actions · joao/faro · GitHub", "Vendo Actions", "joao/faro"),
+		gh("Comparing main...feat/x · joao/faro · GitHub", "Comparando branches", "joao/faro"),
+		gh("Open a pull request · joao/faro · GitHub", "Abrindo PR", "joao/faro"),
+		gh("faro/src/main.go at main · joao/faro · GitHub", "Lendo código", "joao/faro"),
+		gh("fix/timeout x by joao · Pull Request #3 · joao/faro · GitHub", "Revisando PR", "joao/faro"),
+		gh("Releases · joao/faro · GitHub", "Vendo releases", "joao/faro"),
+		{"OpenBot", "OpenBot", "Trabalhando com agentes de IA", ""},
+		{"cmd", "Prompt", "Rodando comandos no CMD", ""},
+		{"pwsh", "PowerShell", "Rodando comandos no PowerShell", ""},
+		{"chrome", "Claude", "", ""},                  // aba do Claude no navegador não é Claude Code
+		{"Code", "joao/app: x", "Usando VS Code", ""}, // fora de navegador, "dono/repo:" não vira GitHub
 	}
 	for _, c := range casos {
 		a, ok := montar(regras, c.exe, c.titulo, "")
@@ -41,21 +74,10 @@ func TestMontar(t *testing.T) {
 	}
 }
 
-// carregarPadrao: só as regras padrão, sem tocar no disco.
-func carregarPadrao() (config, []regra, error) {
-	var rs []regra
-	for _, r := range padrao {
-		if r.preparar() {
-			rs = append(rs, r)
-		}
-	}
-	return config{}, rs, nil
-}
-
 func TestFixarApp(t *testing.T) {
 	_, regras, _ := carregarPadrao()
 	lista := []janela{{"zen", "YouTube"}, {"Obsidian", "Início - Projetos - Obsidian v1.8"}, {"Code", "a.go - app - Visual Studio Code"}}
-	if a, ok := doApp(regras, "VS Code", lista); !ok || a.State != "Editando app" {
+	if a, ok := doApp(regras, "VS Code", lista); !ok || a.State != "no projeto app" {
 		t.Errorf("VS Code fixado: %+v %v", a, ok)
 	}
 	if _, ok := doApp(regras, "GitHub", lista); ok {
@@ -74,6 +96,7 @@ func TestBotao(t *testing.T) {
 		{"zen", "Bug · Issue #10 · joao/faro · GitHub", "Ver issue", "https://github.com/joao/faro/issues/10"},
 		{"zen", "Commits · joao/faro · GitHub", "Ver repositório", "https://github.com/joao/faro"},
 		{"zen", "GitHub - joao/faro: fork", "Ver repositório", "https://github.com/joao/faro"},
+		{"zen", "joao/faro: fork — Zen Browser", "Ver repositório", "https://github.com/joao/faro"},
 		{"zen", "joaovitormarquesdev (João Vitor) · GitHub", "Ver perfil", "https://github.com/joaovitormarquesdev"},
 		{"zen", "GitHub", "", ""}, // sem repositório no título: sem botão
 		{"Code", "a.go - app - Visual Studio Code", "", ""},

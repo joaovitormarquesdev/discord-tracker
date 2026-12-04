@@ -12,14 +12,17 @@ Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você
 Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e mostra, por exemplo, **"Usando VS Code · Editando meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~15 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC.
 
 ## O que aparece
-| Ferramenta | Status | Como é reconhecida |
+| Ferramenta | Status (exemplos) | Como é reconhecida |
 |---|---|---|
-| VS Code | Editando *projeto* | programa `Code`; o projeto vem do título |
-| Claude Code | Usando Claude Code | título do terminal contém "claude" |
-| GitHub | Revisando PR, Abrindo PR, Comparando branches, Vendo issue, Criando issue, Vendo commit/commits, Vendo PRs/issues, Vendo Actions, Vendo releases, Nas discussões, Vendo segurança/métricas, Lendo código, Vendo repositório — sempre com `dono/repo` | título da aba do navegador, ou GitHub Desktop |
-| Obsidian | Usando Obsidian | programa `Obsidian` |
-| OpenBot | Usando OpenBot | programa `OpenBot` |
-| Terminal | No terminal | CMD, PowerShell, Windows Terminal |
+| VS Code, Cursor | Escrevendo Go · no projeto *x* (a linguagem vem da extensão; o nome do arquivo não é enviado) | programa; projeto e arquivo vêm do título |
+| IntelliJ, PyCharm, WebStorm, Android Studio, Visual Studio | Programando no *IDE* · no projeto *x* | programa |
+| Sublime Text, Notepad++ | Editando código | programa |
+| Claude Code | Programando com o Claude Code | título do terminal contém "claude" |
+| GitHub | Revisando PR, Vendo commit, Vendo repositório, Lendo código, Vendo perfil... com `dono/repo` e botão com link | título da aba do navegador, ou GitHub Desktop |
+| Docker, Postman, DBeaver, Unity, Godot | Cuidando de containers, Testando APIs, Fazendo um jogo... | programa |
+| Figma, Notion, Vercel, Supabase, GitLab, Jira | Desenhando interfaces, Cuidando de deploys... | programa ou título da aba |
+| Obsidian, OpenBot | Organizando notas, Trabalhando com agentes de IA | programa |
+| CMD, PowerShell, Git Bash, Windows Terminal | Rodando comandos no *terminal* | programa |
 
 No GitHub também aparece um **botão clicável** no perfil (para outras pessoas; o Discord não mostra o botão no seu próprio perfil): Ver PR, Ver issue, Ver repositório ou Ver perfil. Em "Perfil" o título da aba é "usuário (Nome)".
 

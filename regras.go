@@ -1,12 +1,13 @@
 package main
 
 import (
+	"path"
 	"regexp"
 	"strings"
 )
 
 // regra liga uma janela em foco ao status exibido.
-// Textos aceitam {nome} e {projeto}; uma linha com {projeto} some se o projeto não for achado.
+// Textos aceitam {nome}, {projeto}, {linguagem} e {num}; uma linha cujo valor não foi achado some.
 type regra struct {
 	Exe      string `json:"exe"`      // programas em minúsculas, sem .exe, separados por vírgula ("" = qualquer)
 	Titulo   string `json:"titulo"`   // trecho do título da janela (minúsculas; "" = qualquer)
@@ -16,25 +17,41 @@ type regra struct {
 	Detalhes string `json:"detalhes"` // 1ª linha (padrão: "Usando {nome}")
 	Estado   string `json:"estado"`   // 2ª linha
 	Projeto  string `json:"projeto"`  // regex com 1 grupo, aplicada ao título, que acha o projeto
+	Arquivo  string `json:"arquivo"`  // regex com 1 grupo que acha o nome do arquivo; só a linguagem ({linguagem}) é usada, o nome não é enviado
 	Numero   string `json:"numero"`   // regex com 1 grupo que acha o número (PR, issue) para {num}
 	Botao    string `json:"botao"`    // texto do botão clicável (aparece no perfil para os outros)
 	Link     string `json:"link"`     // URL do botão; aceita {projeto} e {num}; sem botão se faltar algum
 	re, reT  *regexp.Regexp
-	reN      *regexp.Regexp
+	reN, reA *regexp.Regexp
 }
 
 const (
-	icoClaude   = "https://img.icons8.com/fluency/512/claude-ai.png"
-	icoCode     = "https://img.icons8.com/color/512/visual-studio-code-2019.png"
-	icoObsidian = "https://img.icons8.com/color/512/obsidian.png"
-	icoGitHub   = "https://img.icons8.com/fluency/512/github.png"
-	icoTerminal = "https://img.icons8.com/fluency/512/command-line.png"
-	terminais   = "windowsterminal,cmd,powershell,pwsh,conhost,alacritty,wezterm-gui"
+	icon8       = "https://img.icons8.com/"
+	icoClaude   = icon8 + "fluency/512/claude-ai.png"
+	icoCode     = icon8 + "color/512/visual-studio-code-2019.png"
+	icoObsidian = icon8 + "color/512/obsidian.png"
+	icoGitHub   = icon8 + "fluency/512/github.png"
+	icoTerminal = icon8 + "fluency/512/command-line.png"
+
+	terminais   = "windowsterminal,cmd,powershell,pwsh,conhost,alacritty,wezterm-gui,mintty"
+	navegadores = "zen,firefox,chrome,msedge,brave,opera,vivaldi,arc,librewolf,waterfox"
 	// "· dono/repo · GitHub" (ou "· dono/repo@abc1234 · GitHub" em commits): o fim dos títulos do GitHub.
 	repoFim = `· ([\w.-]+/[\w.-]+)(?:@[0-9a-f]+)? · GitHub`
+	// Título do VS Code e derivados: "arquivo - projeto - App" ou "projeto - App".
+	arqEditor = `^(?:● )?(.+?\.\w+) - `
+	prjEditor = `(?:.* - )?(.+?) - %s\s*$`
 )
 
-// gh monta uma regra do GitHub. extra opcional: [0] = trecho do link depois do repositório (ex.: "/pull/{num}"), [1] = texto do botão.
+// linguagens: extensão do arquivo -> nome da linguagem.
+var linguagens = map[string]string{
+	"go": "Go", "ts": "TypeScript", "tsx": "TypeScript (React)", "js": "JavaScript", "jsx": "JavaScript (React)",
+	"mjs": "JavaScript", "py": "Python", "rs": "Rust", "java": "Java", "kt": "Kotlin", "cs": "C#", "c": "C",
+	"h": "C", "cpp": "C++", "cc": "C++", "hpp": "C++", "rb": "Ruby", "php": "PHP", "swift": "Swift",
+	"html": "HTML", "css": "CSS", "scss": "SCSS", "json": "JSON", "md": "Markdown", "mdx": "MDX",
+	"yml": "YAML", "yaml": "YAML", "toml": "TOML", "sql": "SQL", "sh": "Shell", "ps1": "PowerShell",
+	"lua": "Lua", "dart": "Dart", "vue": "Vue", "svelte": "Svelte", "prisma": "Prisma", "gd": "GDScript",
+}
+
 func gh(regex, detalhes string, extra ...string) regra {
 	caminho, botao := "", "Ver repositório"
 	if len(extra) > 0 {
@@ -52,12 +69,35 @@ func ghLink(r regra) regra {
 	return r
 }
 
+// editor: VS Code e derivados.
+func editor(exe, nome, sufixo, icone string) regra {
+	return regra{Exe: exe, Nome: nome, Icone: icone, Detalhes: "Escrevendo {linguagem}", Estado: "no projeto {projeto}",
+		Arquivo: arqEditor, Projeto: strings.Replace(prjEditor, "%s", sufixo, 1)}
+}
+
+// ide: IDEs da JetBrains. Título: "projeto – arquivo".
+func ide(exe, nome, icone string) regra {
+	return regra{Exe: exe, Nome: nome, Icone: icone, Detalhes: "Programando no {nome}", Estado: "no projeto {projeto}",
+		Projeto: `^(.+?) [–-] `}
+}
+
+func web(titulo, nome, icone, detalhes string) regra {
+	return regra{Exe: navegadores, Titulo: titulo, Nome: nome, Icone: icone, Detalhes: detalhes}
+}
+
 // Ordem importa: a primeira que casar vence.
 var padrao = []regra{
-	{Exe: terminais + ",code", Titulo: "claude", Nome: "Claude Code", Icone: icoClaude},
-	// Título do VS Code: "arquivo - projeto - Visual Studio Code" (ou "projeto - Visual Studio Code").
-	{Exe: "code", Nome: "VS Code", Icone: icoCode, Estado: "Editando {projeto}", Projeto: `(?:.* - )?(.+?) - Visual Studio Code\s*$`},
-	{Exe: "obsidian", Nome: "Obsidian", Icone: icoObsidian},
+	{Exe: terminais + ",code,cursor", Titulo: "claude", Nome: "Claude Code", Icone: icoClaude, Detalhes: "Programando com o Claude Code"},
+	editor("code", "VS Code", "Visual Studio Code", icoCode),
+	editor("cursor", "Cursor", "Cursor", icon8+"color/512/cursor.png"),
+	ide("devenv", "Visual Studio", icon8+"color/512/visual-studio.png"),
+	ide("idea64", "IntelliJ IDEA", icon8+"color/512/intellij-idea.png"),
+	ide("pycharm64", "PyCharm", icon8+"color/512/pycharm.png"),
+	ide("webstorm64", "WebStorm", icon8+"color/512/webstorm.png"),
+	ide("studio64", "Android Studio", icon8+"color/512/android-studio.png"),
+	{Exe: "sublime_text", Nome: "Sublime Text", Icone: icon8 + "color/512/sublime-text.png", Detalhes: "Editando código no {nome}"},
+	{Exe: "notepad++", Nome: "Notepad++", Icone: icon8 + "color/512/notepad-plus-plus.png", Detalhes: "Editando texto no {nome}"},
+	{Exe: "obsidian", Nome: "Obsidian", Icone: icoObsidian, Detalhes: "Organizando notas"},
 	// GitHub, pelo título da aba. Mais específicas primeiro.
 	gh(`· Pull Request #\d+ ·`, "Revisando PR", "/pull/{num}", "Ver PR"),
 	gh(`^Open a pull request`, "Abrindo PR"),
@@ -75,12 +115,28 @@ var padrao = []regra{
 	gh(`^Insights ·|^Pulse `, "Vendo métricas"),
 	gh(` at [\w./-]+ · [\w.-]+/[\w.-]+ · GitHub`, "Lendo código"),
 	ghLink(regra{Regex: `^GitHub - `, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo repositório", Estado: "{projeto}", Projeto: `GitHub - ([\w.-]+/[\w.-]+)`}),
+	// Home de um repositório: o título da aba é "dono/repo: descrição" (sem "GitHub" nele). Só em navegadores.
+	ghLink(regra{Exe: navegadores, Regex: `^[\w.-]+/[\w.-]+(?::| —|$)`, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo repositório", Estado: "{projeto}", Projeto: `^([\w.-]+/[\w.-]+)`}),
 	// Perfil: "usuario (Nome) · GitHub"
 	{Regex: `^[\w-]+ \(.+\) · GitHub`, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo perfil", Estado: "{projeto}", Projeto: `^([\w-]+) \(`, Botao: "Ver perfil", Link: "https://github.com/{projeto}"},
-	{Exe: "githubdesktop", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub Desktop"},
+	{Exe: "githubdesktop", Nome: "GitHub", Icone: icoGitHub, Detalhes: "Gerenciando commits no GitHub Desktop"},
 	ghLink(regra{Titulo: "github", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub", Estado: "{projeto}", Projeto: `([\w.-]+/[\w.-]+)`}),
-	{Exe: "openbot", Nome: "OpenBot", Icone: "openbot"}, // "openbot" = chave do asset enviado no Portal (Rich Presence > Recursos de arte)
-	{Exe: terminais, Nome: "Terminal", Icone: icoTerminal, Detalhes: "No terminal"},
+	{Exe: "docker desktop", Nome: "Docker", Icone: icon8 + "color/512/docker.png", Detalhes: "Cuidando de containers"},
+	{Exe: "postman", Nome: "Postman", Detalhes: "Testando APIs"},
+	{Exe: "dbeaver", Nome: "DBeaver", Detalhes: "Mexendo no banco de dados"},
+	{Exe: "unity", Nome: "Unity", Icone: icon8 + "color/512/unity.png", Detalhes: "Fazendo um jogo no {nome}"},
+	{Exe: "godot", Nome: "Godot", Icone: icon8 + "color/512/godot.png", Detalhes: "Fazendo um jogo no {nome}"},
+	{Exe: "figma," + navegadores, Titulo: "figma", Nome: "Figma", Icone: icon8 + "color/512/figma.png", Detalhes: "Desenhando interfaces no {nome}"},
+	{Exe: "notion", Nome: "Notion", Icone: icon8 + "color/512/notion.png", Detalhes: "Organizando no {nome}"},
+	web("vercel", "Vercel", icon8+"color/512/vercel.png", "Cuidando de deploys na Vercel"),
+	web("supabase", "Supabase", icon8+"color/512/supabase.png", "Mexendo no Supabase"),
+	web("gitlab", "GitLab", icon8+"color/512/gitlab.png", "No GitLab"),
+	web("jira", "Jira", icon8+"color/512/jira.png", "Cuidando de tarefas no Jira"),
+	{Exe: "openbot", Nome: "OpenBot", Icone: "openbot", Detalhes: "Trabalhando com agentes de IA"}, // "openbot" = chave do asset enviado no Portal (Rich Presence > Recursos de arte)
+	{Exe: "cmd", Nome: "CMD", Icone: icoTerminal, Detalhes: "Rodando comandos no {nome}"},
+	{Exe: "powershell,pwsh", Nome: "PowerShell", Icone: icon8 + "color/512/powershell.png", Detalhes: "Rodando comandos no {nome}"},
+	{Exe: "mintty", Nome: "Git Bash", Icone: icoTerminal, Detalhes: "Rodando comandos no {nome}"},
+	{Exe: "windowsterminal,conhost,alacritty,wezterm-gui", Nome: "Terminal", Icone: icoTerminal, Detalhes: "Rodando comandos no terminal"},
 }
 
 // preparar compila as regex; regra inválida é descartada.
@@ -91,13 +147,14 @@ func (r *regra) preparar() bool {
 			return false
 		}
 	}
-	if r.Numero != "" {
-		if r.reN, err = regexp.Compile(r.Numero); err != nil || r.reN.NumSubexp() < 1 {
-			return false
+	for _, c := range []struct {
+		src string
+		dst **regexp.Regexp
+	}{{r.Projeto, &r.re}, {r.Numero, &r.reN}, {r.Arquivo, &r.reA}} {
+		if c.src == "" {
+			continue
 		}
-	}
-	if r.Projeto != "" {
-		if r.re, err = regexp.Compile(r.Projeto); err != nil || r.re.NumSubexp() < 1 {
+		if *c.dst, err = regexp.Compile(c.src); err != nil || (*c.dst).NumSubexp() < 1 {
 			return false
 		}
 	}
@@ -114,11 +171,29 @@ func (r *regra) casa(exe, tituloMin, titulo string) bool {
 	return r.reT == nil || r.reT.MatchString(titulo)
 }
 
-func expandir(tpl, nome, projeto string) string {
-	if strings.Contains(tpl, "{projeto}") && projeto == "" {
-		return ""
+func achar(re *regexp.Regexp, titulo string) string {
+	if re != nil {
+		if m := re.FindStringSubmatch(titulo); m != nil {
+			return strings.TrimSpace(m[1])
+		}
 	}
-	return strings.NewReplacer("{nome}", nome, "{projeto}", projeto).Replace(tpl)
+	return ""
+}
+
+// expandir troca {chave} pelos valores; se algum valor usado estiver vazio, devolve "".
+func expandir(tpl, nome string, v map[string]string) string {
+	if strings.Contains(tpl, "{nome}") {
+		tpl = strings.ReplaceAll(tpl, "{nome}", nome)
+	}
+	for k, val := range v {
+		if strings.Contains(tpl, "{"+k+"}") {
+			if val == "" {
+				return ""
+			}
+			tpl = strings.ReplaceAll(tpl, "{"+k+"}", val)
+		}
+	}
+	return tpl
 }
 
 // montar escolhe a regra da janela e devolve a atividade; ok=false se nenhuma casar.
@@ -130,17 +205,14 @@ func montar(regras []regra, exe, titulo, apenas string) (a activity, ok bool) {
 		if (apenas != "" && r.Nome != apenas) || !r.casa(exeL, tituloL, titulo) {
 			continue
 		}
-		projeto := ""
-		if r.re != nil {
-			if m := r.re.FindStringSubmatch(titulo); m != nil {
-				projeto = strings.TrimSpace(m[1])
-			}
+		v := map[string]string{
+			"projeto": achar(r.re, titulo),
+			"num":     achar(r.reN, titulo),
 		}
-		num := ""
-		if r.reN != nil {
-			if m := r.reN.FindStringSubmatch(titulo); m != nil {
-				num = m[1]
-			}
+		if arq := achar(r.reA, titulo); arq != "" {
+			v["linguagem"] = linguagens[strings.ToLower(strings.TrimPrefix(path.Ext(arq), "."))]
+		} else {
+			v["linguagem"] = ""
 		}
 		det := r.Detalhes
 		if det == "" {
@@ -148,14 +220,18 @@ func montar(regras []regra, exe, titulo, apenas string) (a activity, ok bool) {
 		}
 		a = activity{
 			Name:       r.Nome,
-			Details:    expandir(det, r.Nome, projeto),
-			State:      expandir(r.Estado, r.Nome, projeto),
+			Details:    expandir(det, r.Nome, v),
+			State:      expandir(r.Estado, r.Nome, v),
 			LargeImage: r.Icone,
 			LargeText:  r.Nome,
 		}
-		if r.Link != "" && r.Botao != "" && !(strings.Contains(r.Link, "{projeto}") && projeto == "") && !(strings.Contains(r.Link, "{num}") && num == "") {
-			a.Botao = r.Botao
-			a.Link = strings.NewReplacer("{projeto}", projeto, "{num}", num).Replace(r.Link)
+		if a.Details == "" {
+			a.Details = "Usando " + r.Nome
+		}
+		if r.Link != "" && r.Botao != "" {
+			if link := expandir(r.Link, r.Nome, v); link != "" {
+				a.Botao, a.Link = r.Botao, link
+			}
 		}
 		return a, true
 	}
