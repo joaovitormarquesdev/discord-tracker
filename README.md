@@ -2,7 +2,7 @@
 <h1 align="center">Discord Tracker</h1>
 <p align="center"><b>Mostre no Discord o que você está fazendo, como o Rich Presence.</b><br>
 Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você troca de ferramenta.</p>
-<p align="center"><a href="#início-rápido">Início rápido</a> · <a href="#o-que-aparece">O que aparece</a> · <a href="#configuração">Configuração</a> · <a href="#privacidade">Privacidade</a></p>
+<p align="center"><a href="#início-rápido">Início rápido</a> · <a href="#o-que-aparece">O que aparece</a> · <a href="#configuração">Configuração</a> · <a href="#desempenho">Desempenho</a> · <a href="#privacidade">Privacidade</a></p>
 <p align="center">
 <a href="https://github.com/joaovitormarquesdev/discord-tracker/releases/latest"><img alt="Baixar" src="https://img.shields.io/github/v/release/joaovitormarquesdev/discord-tracker?label=baixar&color=5865F2"></a>
 <img alt="Go" src="https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white">
@@ -12,7 +12,7 @@ Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você
 
 <p align="center"><img src="docs/screenshots/perfil.png" width="420" alt="Cartão de atividade no perfil do Discord"><br><sub>Como aparece no perfil: VS Code com o ícone da linguagem no canto (aqui, TypeScript), projeto e tempo.</sub></p>
 
-Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e mostra, por exemplo, **"Escrevendo TypeScript · no projeto meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~15 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC.
+Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e mostra, por exemplo, **"Escrevendo TypeScript · no projeto meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~28 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC.
 
 ## Início rápido
 Você precisa de: Windows 10/11 e o Discord desktop aberto.
@@ -37,6 +37,19 @@ Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal**
 **Adicionar app em foco...**: clique, troque para o programa que quer mostrar e espere 5 s; o Discord Tracker pega essa janela e cria a regra ("Usando *nome*") na configuração, sem editar JSON. O app novo aparece nos menus na próxima vez que o programa abrir. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
 
 Quando você volta a um app, o tempo dele continua de onde parou (zera após 30 min fora), e o status só troca depois de 10 s com o novo app em foco.
+
+
+### Status manual
+Em vez do app em foco, a bandeja pode mostrar um texto fixo. Cada um dos prontos tem o seu ícone, e quem abrir seu perfil vê um botão **Conhecer o Discord Tracker** que leva a este repositório (some com `"sem_botoes": true`):
+
+<table align="center"><tr>
+<td align="center"><img src="docs/icones/manual-estudando.png" width="120" alt="Estudando"><br><sub><b>Estudando</b></sub></td>
+<td align="center"><img src="docs/icones/manual-reuniao.png" width="120" alt="Em reunião"><br><sub><b>Em reunião</b></sub></td>
+<td align="center"><img src="docs/icones/manual-focado.png" width="120" alt="Focado"><br><sub><b>Focado</b></sub></td>
+<td align="center"><img src="docs/icones/manual-pausa.png" width="120" alt="Fazendo uma pausa"><br><sub><b>Fazendo uma pausa</b></sub></td>
+</tr></table>
+
+Textos seus (menu **Usar o texto copiado** ou `status_manual` na config) usam o logo do projeto.
 
 ## O que aparece
 | Ferramenta | Status (exemplos) | Como é reconhecida |
@@ -83,6 +96,21 @@ Opções gerais:
 - `"perfis": {"Trabalho": ["VS Code", "GitHub"]}` cria perfis para o menu.
 
 Suas regras valem antes das padrão. Campos de uma regra: `exe` (programas, minúsculas, sem `.exe`, separados por vírgula), `titulo` (trecho do título), `regex` (o título precisa casar), `nome`, `tipo`, `icone` e `icone_pequeno` (URLs de PNG), `detalhes` e `estado` (aceitam `{nome}`, `{projeto}`, `{linguagem}` e `{num}`), `projeto`, `arquivo` e `numero` (regex com 1 grupo aplicadas ao título), `botao` e `link` (botão clicável). Para ver o que seria enviado agora: `.\discord-tracker.exe --teste`; a versão: `--versao`.
+
+## Desempenho
+Para quem tem curiosidade. Medido na v0.1.1, num Ryzen 5 PRO 5675U (12 núcleos lógicos) com Windows 11, conectado ao Discord, com o programa aberto por ~10 minutos de uso normal:
+
+| O quê | Resultado |
+|---|---|
+| Tamanho do `.exe` | ~4 MB |
+| RAM em uso | **~28 MB** (reserva ~52 MB do Windows; ficou estável, sem crescer, nas amostras) |
+| CPU parado, no dia a dia | **~0,01% do PC** (cerca de 0,1% de um núcleo) |
+| CPU no total, incluindo a abertura | 1,6 s de CPU em 10 min |
+| Decidir o status de uma janela | ~23 µs (`go test -bench`), feito a cada 5 s |
+| Decidir quando enviar ao Discord | ~0,3 µs |
+| Disco e rede | dois JSONs pequenos; só fala com o Discord aberto no PC |
+
+O programa acorda a cada 5 s, olha a janela em foco e só fala com o Discord quando o status muda (no máximo 1 vez a cada 15 s). Os números variam com o PC e com quantas regras suas você adicionar; para medir no seu: `.\scripts\medir.ps1` (RAM e CPU do programa aberto) e `go test -run xxx -bench . ./...` (custo das regras).
 
 ## Privacidade
 - Só as ferramentas das regras são enviadas. Navegador (fora dos sites da tabela), jogos e o resto são ignorados; depois de 30 s fora da lista, o status some.

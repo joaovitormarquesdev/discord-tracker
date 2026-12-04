@@ -134,3 +134,28 @@ func TestEstadoGuardaManual(t *testing.T) {
 		t.Error("manual não foi salvo")
 	}
 }
+
+func TestAtividadeManual(t *testing.T) {
+	for _, p := range presetsManuais(nil) { // todo texto pronto tem ícone próprio
+		a := atividadeManual(p)
+		if !strings.Contains(a.LargeImage, "/docs/icones/manual-") || a.Details != p {
+			t.Errorf("%q: %+v", p, a)
+		}
+		if _, err := os.Stat("docs/icones/" + strings.TrimPrefix(a.LargeImage, raw+"icones/")); err != nil {
+			t.Errorf("%q: arquivo do ícone não existe no repositório: %v", p, err)
+		}
+	}
+	if a := atividadeManual("Revisando PRs"); a.LargeImage != logoURL { // texto seu: usa o logo
+		t.Errorf("texto próprio devia usar o logo: %s", a.LargeImage)
+	}
+	a := atividadeManual("estudando")
+	m := montarAtividade(&a)
+	b, _ := m["buttons"].([]map[string]string)
+	if len(b) != 1 || b[0]["url"] != repoURL {
+		t.Errorf("botão para o projeto faltando: %v", m["buttons"])
+	}
+	a.Botao, a.Link = "", "" // como faz o "sem_botoes"
+	if _, ok := montarAtividade(&a)["buttons"]; ok {
+		t.Error("sem botão não pode enviar botão")
+	}
+}

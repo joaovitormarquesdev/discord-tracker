@@ -133,3 +133,20 @@ func textoManual(s string) string {
 	}
 	return s
 }
+
+// iconesManuais: cada texto pronto do status manual tem seu ícone (hospedado em docs/icones).
+var iconesManuais = map[string]string{
+	"estudando": "manual-estudando.png", "em reunião": "manual-reuniao.png",
+	"focado": "manual-focado.png", "fazendo uma pausa": "manual-pausa.png",
+}
+
+// atividadeManual monta o status manual: o texto, o ícone dele (ou o logo, se for um texto seu) e um botão
+// que leva ao projeto para quem quiser instalar (o botão some com "sem_botoes").
+func atividadeManual(texto string) activity {
+	icone := logoURL
+	if f, ok := iconesManuais[strings.ToLower(texto)]; ok {
+		icone = raw + "icones/" + f
+	}
+	return activity{Name: "Discord Tracker", Details: texto, LargeImage: icone, LargeText: "Discord Tracker",
+		Botao: "Conhecer o Discord Tracker", Link: repoURL}
+}

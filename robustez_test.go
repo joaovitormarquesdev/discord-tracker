@@ -304,3 +304,29 @@ func FuzzMontar(f *testing.F) {
 		}
 	})
 }
+
+// Quanto custa decidir o status de uma janela (o programa faz isso a cada 5 s).
+func BenchmarkMontar(b *testing.B) {
+	_, rs, _ := carregarPadrao()
+	titulos := []struct{ exe, t string }{
+		{"code", "main.go - meu-projeto - Visual Studio Code"}, {"zen", "Revisando · Pull Request #12 · dono/repo · GitHub"},
+		{"zen", "Receita de bolo - Google"}, {"explorer", "Documentos"}, {"chrome", "Filme | Prime Video"},
+	}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		t := titulos[i%len(titulos)]
+		montar(rs, t.exe, t.t, "")
+	}
+}
+
+func BenchmarkDecidir(b *testing.B) {
+	var m motor
+	agora := time.Now()
+	a := activity{Name: "VS Code", Details: "Escrevendo Go"}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		agora = agora.Add(intervalo)
+		m.contar(agora)
+		m.decidir(agora, a, true)
+	}
+}

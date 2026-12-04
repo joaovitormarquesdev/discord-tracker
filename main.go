@@ -11,7 +11,11 @@ import (
 var versao = "dev"
 
 // logoURL é o ícone usado no status manual (hospedado neste repositório).
-const logoURL = "https://raw.githubusercontent.com/joaovitormarquesdev/discord-tracker/main/docs/logo.png"
+const (
+	repoURL = "https://github.com/joaovitormarquesdev/discord-tracker"
+	raw     = "https://raw.githubusercontent.com/joaovitormarquesdev/discord-tracker/main/docs/"
+	logoURL = raw + "logo.png"
+)
 
 func main() {
 	cfg, regras, err := carregar()
@@ -108,7 +112,7 @@ func rodar(cfg config, regras []regra, u *ui) {
 		var ok bool
 		manual := u.manual()
 		if manual != "" { // status manual: um texto fixo no lugar do app em foco
-			a, ok = activity{Name: "Discord Tracker", Details: manual, LargeImage: logoURL, LargeText: "Discord Tracker"}, true
+			a, ok = atividadeManual(manual), true
 		} else if fixo := u.fixo(); fixo != "" { // app escolhido no menu: mostra ele, esteja ou não em foco
 			a, ok = doApp(regras, fixo, lista)
 		} else {
