@@ -203,3 +203,16 @@ func TestMudarSoOTipoOuIconeReenvia(t *testing.T) {
 		t.Error("mudou o tipo do cartão: precisa reenviar")
 	}
 }
+
+func TestUrgenteSemNadoApagaNaHora(t *testing.T) {
+	var m motor
+	t0 := time.Now()
+	a := activity{Name: "X", Details: "aa"}
+	if ac, _ := m.decidir(t0, a, true); ac != enviar {
+		t.Fatal("deveria enviar")
+	}
+	m.forcar()
+	if ac, _ := m.decidir(t0.Add(3*time.Second), activity{}, false); ac != apagar_ {
+		t.Fatalf("pedido do menu sem nada para mostrar deveria apagar na hora, deu %v", ac)
+	}
+}
