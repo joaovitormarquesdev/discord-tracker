@@ -120,6 +120,9 @@ func atualizarPara(ctx context.Context, l lancamento) error {
 		os.Remove(novo)
 		return err
 	}
+	// Solta a trava de instância única antes de abrir a nova: assim ela sobe mesmo que seja uma versão
+	// que não sabe esperar (--atualizado). Esta fecha logo em seguida.
+	syscall.CloseHandle(instancia)
 	if err := exec.Command(exe, "--atualizado").Start(); err != nil {
 		os.Remove(exe)
 		os.Rename(velho, exe)
