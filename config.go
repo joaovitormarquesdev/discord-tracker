@@ -7,10 +7,15 @@ import (
 )
 
 type config struct {
-	ClientID      string  `json:"client_id"`
-	ExibirNaLista string  `json:"exibir_na_lista"` // lista de membros mostra: "detalhes" (padrão), "estado" ou "nome"
-	SemBotoes     bool    `json:"sem_botoes"`      // true = não envia o botão com link
-	Regras        []regra `json:"regras"`          // suas regras vêm antes das padrão
+	ClientID      string `json:"client_id"`
+	ExibirNaLista string `json:"exibir_na_lista"` // lista de membros mostra: "detalhes" (padrão), "estado" ou "nome"
+	SemBotoes     bool   `json:"sem_botoes"`      // true = não envia o botão com link
+	Pausa         struct {
+		Das string `json:"das"` // "23:00"
+		Ate string `json:"ate"` // "07:00"
+	} `json:"pausa"` // horário em que o status fica desligado
+	Perfis map[string][]string `json:"perfis"` // ex.: {"Trabalho": ["VS Code", "GitHub"]}: só esses apps aparecem
+	Regras []regra             `json:"regras"` // suas regras vêm antes das padrão
 }
 
 func caminhoConfig() string {

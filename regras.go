@@ -9,18 +9,20 @@ import (
 // regra liga uma janela em foco ao status exibido.
 // Textos aceitam {nome}, {projeto}, {linguagem} e {num}; uma linha cujo valor não foi achado some.
 type regra struct {
-	Exe      string `json:"exe"`      // programas em minúsculas, sem .exe, separados por vírgula ("" = qualquer)
-	Titulo   string `json:"titulo"`   // trecho do título da janela (minúsculas; "" = qualquer)
-	Regex    string `json:"regex"`    // alternativa a titulo: o título da janela precisa casar (sem diferenciar maiúsculas)
-	Nome     string `json:"nome"`     // ex.: "VS Code"; aparece em "Jogando <nome>"
-	Icone    string `json:"icone"`    // URL de PNG; o Discord é quem baixa
-	Detalhes string `json:"detalhes"` // 1ª linha (padrão: "Usando {nome}")
-	Estado   string `json:"estado"`   // 2ª linha
-	Projeto  string `json:"projeto"`  // regex com 1 grupo, aplicada ao título, que acha o projeto
-	Arquivo  string `json:"arquivo"`  // regex com 1 grupo que acha o nome do arquivo; só a linguagem ({linguagem}) é usada, o nome não é enviado
-	Numero   string `json:"numero"`   // regex com 1 grupo que acha o número (PR, issue) para {num}
-	Botao    string `json:"botao"`    // texto do botão clicável (aparece no perfil para os outros)
-	Link     string `json:"link"`     // URL do botão; aceita {projeto} e {num}; sem botão se faltar algum
+	Exe      string `json:"exe"`           // programas em minúsculas, sem .exe, separados por vírgula ("" = qualquer)
+	Titulo   string `json:"titulo"`        // trecho do título da janela (minúsculas; "" = qualquer)
+	Regex    string `json:"regex"`         // alternativa a titulo: o título da janela precisa casar (sem diferenciar maiúsculas)
+	Nome     string `json:"nome"`          // ex.: "VS Code"; aparece em "Jogando <nome>"
+	Icone    string `json:"icone"`         // URL de PNG; o Discord é quem baixa
+	IconeP   string `json:"icone_pequeno"` // URL de PNG do ícone pequeno (canto do ícone grande)
+	TextoP   string `json:"texto_pequeno"` // texto do ícone pequeno
+	Detalhes string `json:"detalhes"`      // 1ª linha (padrão: "Usando {nome}")
+	Estado   string `json:"estado"`        // 2ª linha
+	Projeto  string `json:"projeto"`       // regex com 1 grupo, aplicada ao título, que acha o projeto
+	Arquivo  string `json:"arquivo"`       // regex com 1 grupo que acha o nome do arquivo; só a linguagem ({linguagem}) é usada, o nome não é enviado
+	Numero   string `json:"numero"`        // regex com 1 grupo que acha o número (PR, issue) para {num}
+	Botao    string `json:"botao"`         // texto do botão clicável (aparece no perfil para os outros)
+	Link     string `json:"link"`          // URL do botão; aceita {projeto} e {num}; sem botão se faltar algum
 	re, reT  *regexp.Regexp
 	reN, reA *regexp.Regexp
 }
@@ -52,6 +54,15 @@ var linguagens = map[string]string{
 	"lua": "Lua", "dart": "Dart", "vue": "Vue", "svelte": "Svelte", "prisma": "Prisma", "gd": "GDScript",
 }
 
+// iconeLinguagem: linguagem -> ícone pequeno que aparece no canto do ícone do editor.
+var iconeLinguagem = map[string]string{
+	"Go": "golang", "TypeScript": "typescript", "TypeScript (React)": "react-native", "JavaScript": "javascript",
+	"JavaScript (React)": "react-native", "Python": "python", "Rust": "rust-programming-language", "Java": "java-coffee-cup-logo",
+	"Kotlin": "kotlin", "C#": "c-sharp-logo", "C": "c-programming", "C++": "c-plus-plus-logo", "Ruby": "ruby-programming-language",
+	"PHP": "php", "Swift": "swift", "HTML": "html-5", "CSS": "css3", "SCSS": "sass", "JSON": "json", "Markdown": "markdown",
+	"SQL": "sql", "Shell": "bash", "Dart": "dart", "Vue": "vue-js", "Prisma": "prisma-orm",
+}
+
 func gh(regex, detalhes string, extra ...string) regra {
 	caminho, botao := "", "Ver repositório"
 	if len(extra) > 0 {
@@ -81,6 +92,15 @@ func ide(exe, nome, icone string) regra {
 		Projeto: `^(.+?) [–-] `}
 }
 
+// cmdTerm: comando rodando num terminal (o comando aparece no título da janela).
+func cmdTerm(regex, detalhes, icone string) regra {
+	r := regra{Exe: terminais, Regex: `(?:^|[\s>:-])(?:` + regex + `)(?:\s|$)`, Nome: "Terminal", Icone: icoTerminal, Detalhes: detalhes}
+	if icone != "" {
+		r.IconeP, r.TextoP = icon8+"color/512/"+icone+".png", detalhes
+	}
+	return r
+}
+
 func web(titulo, nome, icone, detalhes string) regra {
 	return regra{Exe: navegadores, Titulo: titulo, Nome: nome, Icone: icone, Detalhes: detalhes}
 }
@@ -88,6 +108,10 @@ func web(titulo, nome, icone, detalhes string) regra {
 // Ordem importa: a primeira que casar vence.
 var padrao = []regra{
 	{Exe: terminais + ",code,cursor", Titulo: "claude", Nome: "Claude Code", Icone: icoClaude, Detalhes: "Programando com o Claude Code"},
+	{Exe: "claude", Nome: "Claude", Icone: icoClaude, Detalhes: "Conversando com o Claude"}, // app desktop
+	{Exe: navegadores, Regex: `(?:^|[-–—] )Claude(?: [-–—]|$)`, Nome: "Claude", Icone: icoClaude, Detalhes: "Conversando com o Claude"},
+	{Exe: "chatgpt", Nome: "ChatGPT", Icone: icon8 + "color/512/chatgpt.png", Detalhes: "Conversando com o ChatGPT"},
+	{Exe: navegadores, Regex: `(?:^|[-–—] )ChatGPT(?: [-–—]|$)`, Nome: "ChatGPT", Icone: icon8 + "color/512/chatgpt.png", Detalhes: "Conversando com o ChatGPT"},
 	editor("code", "VS Code", "Visual Studio Code", icoCode),
 	editor("cursor", "Cursor", "Cursor", icon8+"color/512/cursor.png"),
 	ide("devenv", "Visual Studio", icon8+"color/512/visual-studio.png"),
@@ -117,8 +141,10 @@ var padrao = []regra{
 	ghLink(regra{Regex: `^GitHub - `, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo repositório", Estado: "{projeto}", Projeto: `GitHub - ([\w.-]+/[\w.-]+)`}),
 	// Home de um repositório: o título da aba é "dono/repo: descrição" (sem "GitHub" nele). Só em navegadores.
 	ghLink(regra{Exe: navegadores, Regex: `^[\w.-]+/[\w.-]+(?::| —|$)`, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo repositório", Estado: "{projeto}", Projeto: `^([\w.-]+/[\w.-]+)`}),
-	// Perfil: "usuario (Nome) · GitHub"
+	// Perfil: "usuario (Nome) · GitHub". Ao navegar dentro do GitHub o navegador mostra só "usuario (Nome)", sem "· GitHub":
+	// em navegadores aceita-se também isso, desde que o Nome comece com maiúscula (evita "Mercury (planet)").
 	{Regex: `^[\w-]+ \(.+\) · GitHub`, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo perfil", Estado: "{projeto}", Projeto: `^([\w-]+) \(`, Botao: "Ver perfil", Link: "https://github.com/{projeto}"},
+	{Exe: navegadores, Regex: `^[\w-]+ \((?-i:[A-Z])[^()]*\)(?: [—–-] [^—–-]+)?$`, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo perfil", Estado: "{projeto}", Projeto: `^([\w-]+) \(`, Botao: "Ver perfil", Link: "https://github.com/{projeto}"},
 	{Exe: "githubdesktop", Nome: "GitHub", Icone: icoGitHub, Detalhes: "Gerenciando commits no GitHub Desktop"},
 	ghLink(regra{Titulo: "github", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub", Estado: "{projeto}", Projeto: `([\w.-]+/[\w.-]+)`}),
 	{Exe: "docker desktop", Nome: "Docker", Icone: icon8 + "color/512/docker.png", Detalhes: "Cuidando de containers"},
@@ -133,6 +159,15 @@ var padrao = []regra{
 	web("gitlab", "GitLab", icon8+"color/512/gitlab.png", "No GitLab"),
 	web("jira", "Jira", icon8+"color/512/jira.png", "Cuidando de tarefas no Jira"),
 	{Exe: "openbot", Nome: "OpenBot", Icone: "https://raw.githubusercontent.com/joaovitormarquesdev/discord-tracker/main/docs/icones/openbot.png", Detalhes: "Trabalhando com agentes de IA"}, // hospedado no próprio repositório
+	// Localhost: o título é o da própria página (ou "localhost:3000" quando ela não tem título).
+	{Exe: navegadores, Regex: `localhost|127\.0\.0\.1`, Nome: "Localhost", Icone: icon8 + "color/512/internet.png", Detalhes: "Testando o projeto no navegador"},
+	// Comandos no terminal: só aparecem se o título da janela trouxer o comando (CMD traz; PowerShell/Windows Terminal dependem do shell).
+	cmdTerm(`go test`, "Rodando testes em Go", "golang"),
+	cmdTerm(`npm (run )?test|yarn test|pnpm (run )?test|vitest|jest`, "Rodando testes (npm)", "nodejs"),
+	cmdTerm(`pytest|python -m (unittest|pytest)`, "Rodando testes em Python", "python"),
+	cmdTerm(`cargo test`, "Rodando testes em Rust", "rust-programming-language"),
+	cmdTerm(`go build|npm run build|yarn build|pnpm (run )?build|cargo build`, "Compilando o projeto", ""),
+	cmdTerm(`npm (run dev|start)|yarn dev|pnpm (run )?dev|vite|next dev`, "Rodando o servidor de desenvolvimento", "nodejs"),
 	{Exe: "cmd", Nome: "CMD", Icone: icoTerminal, Detalhes: "Rodando comandos no {nome}"},
 	{Exe: "powershell,pwsh", Nome: "PowerShell", Icone: icon8 + "color/512/powershell.png", Detalhes: "Rodando comandos no {nome}"},
 	{Exe: "mintty", Nome: "Git Bash", Icone: icoTerminal, Detalhes: "Rodando comandos no {nome}"},
@@ -227,6 +262,11 @@ func montar(regras []regra, exe, titulo, apenas string) (a activity, ok bool) {
 		}
 		if a.Details == "" {
 			a.Details = "Usando " + r.Nome
+		}
+		if r.IconeP != "" {
+			a.SmallImage, a.SmallText = r.IconeP, r.TextoP
+		} else if ic := iconeLinguagem[v["linguagem"]]; ic != "" { // ícone da linguagem no canto
+			a.SmallImage, a.SmallText = icon8+"color/512/"+ic+".png", v["linguagem"]
 		}
 		if r.Link != "" && r.Botao != "" {
 			if link := expandir(r.Link, r.Nome, v); link != "" {

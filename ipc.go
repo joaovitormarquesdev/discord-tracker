@@ -19,6 +19,7 @@ type activity struct {
 	LargeImage, LargeText string
 	Start                 int64  // segundos desde 1970; 0 = sem contador
 	Botao, Link           string // botão clicável (aparece no perfil para os outros; precisa de https)
+	SmallImage, SmallText string // ícone pequeno no canto do ícone grande
 	Exibir                int    // o que aparece na lista de membros: 0 nome do app, 1 segunda linha, 2 primeira linha
 }
 
@@ -90,6 +91,12 @@ func (c *ipc) definir(a *activity) error {
 			assets["large_image"] = a.LargeImage
 			if len(a.LargeText) >= 2 {
 				assets["large_text"] = a.LargeText
+			}
+		}
+		if a.SmallImage != "" {
+			assets["small_image"] = a.SmallImage
+			if len(a.SmallText) >= 2 {
+				assets["small_text"] = a.SmallText
 			}
 		}
 		if len(assets) > 0 {

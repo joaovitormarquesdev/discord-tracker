@@ -57,7 +57,10 @@ func TestMontar(t *testing.T) {
 		{"OpenBot", "OpenBot", "Trabalhando com agentes de IA", ""},
 		{"cmd", "Prompt", "Rodando comandos no CMD", ""},
 		{"pwsh", "PowerShell", "Rodando comandos no PowerShell", ""},
-		{"chrome", "Claude", "", ""},                  // aba do Claude no navegador não é Claude Code
+		{"chrome", "Claude Code overview - Anthropic", "", ""}, // página sobre Claude Code não é o Claude
+		{"zen", "Claude — Zen Browser", "Conversando com o Claude", ""},
+		{"claude", "Claude", "Conversando com o Claude", ""},
+		{"zen", "Nova conversa - ChatGPT — Zen Browser", "Conversando com o ChatGPT", ""},
 		{"Code", "joao/app: x", "Usando VS Code", ""}, // fora de navegador, "dono/repo:" não vira GitHub
 	}
 	for _, c := range casos {
@@ -109,5 +112,40 @@ func TestBotao(t *testing.T) {
 	}
 	if a, _ := montar(regras, "zen", "joaovitormarquesdev (João Vitor) · GitHub", ""); a.Details != "Vendo perfil" || a.State != "joaovitormarquesdev" {
 		t.Errorf("perfil: %+v", a)
+	}
+}
+
+func TestNovos(t *testing.T) {
+	_, regras, _ := carregarPadrao()
+	casos := []struct{ exe, titulo, det, estado, pequeno string }{
+		{"zen", "joaovitormarquesdev (Joao Vitor Marques) — Zen Browser", "Vendo perfil", "joaovitormarquesdev", ""},
+		{"chrome", "torvalds (Linus Torvalds) - Google Chrome", "Vendo perfil", "torvalds", ""},
+		{"zen", "Mercury (planet) — Zen Browser", "", "", ""},
+		{"zen", "Python (programming language) - Wikipedia — Zen Browser", "", "", ""},
+		{"zen", "localhost:5173 — Zen Browser", "Testando o projeto no navegador", "", ""},
+		{"zen", "Meu App - localhost:3000 — Zen Browser", "Testando o projeto no navegador", "", ""},
+		{"cmd", "C:/WINDOWS/system32/cmd.exe - go test ./...", "Rodando testes em Go", "", "Rodando testes em Go"},
+		{"cmd", "C:/WINDOWS/system32/cmd.exe - npm test", "Rodando testes (npm)", "", "Rodando testes (npm)"},
+		{"cmd", "C:/WINDOWS/system32/cmd.exe - npm run dev", "Rodando o servidor de desenvolvimento", "", "Rodando o servidor de desenvolvimento"},
+		{"cmd", "C:/WINDOWS/system32/cmd.exe - go build .", "Compilando o projeto", "", ""},
+		{"cmd", "C:/WINDOWS/system32/cmd.exe", "Rodando comandos no CMD", "", ""},
+		{"Code", "main.go - app - Visual Studio Code", "Escrevendo Go", "no projeto app", "Go"},
+		{"Code", "app.tsx - app - Visual Studio Code", "Escrevendo TypeScript (React)", "no projeto app", "TypeScript (React)"},
+		{"Code", "notas.txt - app - Visual Studio Code", "Usando VS Code", "no projeto app", ""},
+	}
+	for _, c := range casos {
+		a, ok := montar(regras, c.exe, c.titulo, "")
+		if c.det == "" {
+			if ok && a.Name == "GitHub" || ok && a.Name == "Localhost" {
+				t.Errorf("%q não devia casar: %+v", c.titulo, a)
+			}
+			continue
+		}
+		if !ok || a.Details != c.det || a.State != c.estado || a.SmallText != c.pequeno {
+			t.Errorf("%q = %q|%q|%q (ok=%v); esperado %q|%q|%q", c.titulo, a.Details, a.State, a.SmallText, ok, c.det, c.estado, c.pequeno)
+		}
+		if c.pequeno != "" && a.SmallImage == "" {
+			t.Errorf("%q: sem ícone pequeno", c.titulo)
+		}
 	}
 }

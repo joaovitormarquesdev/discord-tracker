@@ -14,11 +14,12 @@ Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e
 ## O que aparece
 | Ferramenta | Status (exemplos) | Como é reconhecida |
 |---|---|---|
-| VS Code, Cursor | Escrevendo Go · no projeto *x* (a linguagem vem da extensão; o nome do arquivo não é enviado) | programa; projeto e arquivo vêm do título |
+| VS Code, Cursor | Escrevendo Go · no projeto *x*, com o ícone da linguagem no canto (vem da extensão; o nome do arquivo não é enviado) | programa; projeto e arquivo vêm do título |
 | IntelliJ, PyCharm, WebStorm, Android Studio, Visual Studio | Programando no *IDE* · no projeto *x* | programa |
 | Sublime Text, Notepad++ | Editando código | programa |
 | Claude Code | Programando com o Claude Code | título do terminal contém "claude" |
 | GitHub | Revisando PR, Vendo commit, Vendo repositório, Lendo código, Vendo perfil... com `dono/repo` e botão com link | título da aba do navegador, ou GitHub Desktop |
+| Terminal, Localhost | Rodando testes em Go, Rodando testes (npm), Compilando, Testando o projeto no navegador | CMD traz o comando no título; PowerShell/Windows Terminal só se o shell mudar o título. Localhost: título da aba com "localhost" |
 | Docker, Postman, DBeaver, Unity, Godot | Cuidando de containers, Testando APIs, Fazendo um jogo... | programa |
 | Figma, Notion, Vercel, Supabase, GitLab, Jira | Desenhando interfaces, Cuidando de deploys... | programa ou título da aba |
 | Obsidian, OpenBot | Organizando notas, Trabalhando com agentes de IA | programa |
@@ -39,7 +40,9 @@ go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .
 ```
 3. Clique no ícone da bandeja → **Abrir configuração** e cole o `client_id`. Não precisa reiniciar.
 
-Menu da bandeja: status atual, **Mostrar** (escolher qual app aparece, entre os abertos marcados com ●, ou Automático = janela em foco), Pausar/Retomar, Iniciar com o Windows, Abrir configuração, Sair.
+Menu da bandeja: status atual, **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco), **Esconder apps** (nada deles é enviado), **Perfil** (só os apps de um perfil da config), **Hoje** (tempo de hoje por app), Pausar/Retomar, Iniciar com o Windows, Abrir configuração e Sair. As escolhas ficam salvas em `%APPDATA%discord-trackerstado.json`.
+
+Quando você volta a um app, o tempo dele continua de onde parou (zera após 30 min fora), e o status só troca depois de 10 s com o novo app em foco.
 
 ## Configuração
 Arquivo `%APPDATA%\discord-tracker\config.json` (criado na primeira execução):
@@ -51,7 +54,7 @@ Arquivo `%APPDATA%\discord-tracker\config.json` (criado na primeira execução):
   ]
 }
 ```
-Opções gerais: `"exibir_na_lista"` (`"detalhes"` padrão, `"estado"` ou `"nome"`) escolhe o que aparece na lista de membros, e `"sem_botoes": true` desliga o botão com link. Suas regras valem antes das padrão. Campos: `exe` (programas, minúsculas, sem `.exe`, separados por vírgula), `titulo` (trecho do título), `regex` (o título precisa casar), `nome`, `icone` (URL de PNG), `detalhes` e `estado` (aceitam `{nome}` e `{projeto}`) e `projeto` (regex com 1 grupo aplicada ao título), `numero` (idem, para `{num}`), `botao` e `link` (botão clicável; aceita `{projeto}` e `{num}`). Para ver o que seria enviado agora: `.\discord-tracker.exe --teste`.
+Opções gerais: `"exibir_na_lista"` (`"detalhes"` padrão, `"estado"` ou `"nome"`) escolhe o que aparece na lista de membros, e `"sem_botoes": true` desliga o botão com link. `"pausa": {"das": "23:00", "ate": "07:00"}` desliga o status nesse horário, e `"perfis": {"Trabalho": ["VS Code", "GitHub"]}` cria perfis para o menu. Suas regras valem antes das padrão. Campos: `exe` (programas, minúsculas, sem `.exe`, separados por vírgula), `titulo` (trecho do título), `regex` (o título precisa casar), `nome`, `icone` (URL de PNG), `detalhes` e `estado` (aceitam `{nome}` e `{projeto}`) e `projeto` (regex com 1 grupo aplicada ao título), `numero` (idem, para `{num}`), `botao` e `link` (botão clicável; aceita `{projeto}` e `{num}`). Para ver o que seria enviado agora: `.\discord-tracker.exe --teste`.
 
 ## Privacidade
 - Só as ferramentas das regras são enviadas. Navegador (fora do GitHub), jogos e o resto são ignorados; depois de 30 s fora da lista, o status some.
