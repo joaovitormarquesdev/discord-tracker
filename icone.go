@@ -36,14 +36,9 @@ func icone() []byte {
 	}
 	var p bytes.Buffer
 	png.Encode(&p, dst)
-	return empacotarIcone(p.Bytes(), n)
-}
-
-func empacotarICO(png []byte, n int) []byte {
 	var b bytes.Buffer
-	p := bytes.NewBuffer(png)
 	binary.Write(&b, binary.LittleEndian, []uint16{0, 1, 1}) // ICONDIR
-	b.Write([]byte{byte(n), byte(n), 0, 0})                  // largura, altura, cores, reservado
+	b.Write([]byte{n, n, 0, 0})                              // largura, altura, cores, reservado
 	binary.Write(&b, binary.LittleEndian, []uint16{1, 32})   // planos, bits
 	binary.Write(&b, binary.LittleEndian, []uint32{uint32(p.Len()), 22})
 	b.Write(p.Bytes())

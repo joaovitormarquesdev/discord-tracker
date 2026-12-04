@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 )
 
@@ -90,14 +89,10 @@ func TestEstadoSalvaECarrega(t *testing.T) {
 	}
 }
 
-func TestIconeEhValido(t *testing.T) {
+func TestIconeEhIcoValido(t *testing.T) {
 	b := icone()
-	if runtime.GOOS == "windows" {
-		if len(b) < 100 || b[2] != 1 || b[4] != 1 { // ICONDIR: tipo 1, 1 imagem
-			t.Errorf("ICO inválido (%d bytes)", len(b))
-		}
-	} else if len(b) < 100 || string(b[1:4]) != "PNG" {
-		t.Errorf("PNG inválido (%d bytes)", len(b))
+	if len(b) < 100 || b[2] != 1 || b[4] != 1 { // ICONDIR: tipo 1, 1 imagem
+		t.Errorf("ICO inválido (%d bytes)", len(b))
 	}
 }
 
