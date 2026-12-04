@@ -126,8 +126,8 @@ func TestNovos(t *testing.T) {
 		{"chrome", "torvalds (Linus Torvalds) - Google Chrome", "Vendo perfil", "torvalds", ""},
 		{"zen", "Mercury (planet) — Zen Browser", "", "", ""},
 		{"zen", "Python (programming language) - Wikipedia — Zen Browser", "", "", ""},
-		{"zen", "localhost:5173 — Zen Browser", "Testando o projeto no navegador", "", ""},
-		{"zen", "Meu App - localhost:3000 — Zen Browser", "Testando o projeto no navegador", "", ""},
+		{"zen", "localhost:5173 — Zen Browser", "", "", ""}, // regra Localhost removida: pelo título não dá para saber
+		{"zen", "Meu App - localhost:3000 — Zen Browser", "", "", ""},
 		{"cmd", "C:/WINDOWS/system32/cmd.exe - go test ./...", "Rodando testes em Go", "", "Rodando testes em Go"},
 		{"cmd", "C:/WINDOWS/system32/cmd.exe - npm test", "Rodando testes (npm)", "", "Rodando testes (npm)"},
 		{"cmd", "C:/WINDOWS/system32/cmd.exe - npm run dev", "Rodando o servidor de desenvolvimento", "", "Rodando o servidor de desenvolvimento"},
@@ -243,6 +243,29 @@ func TestAppsNovosDaV012(t *testing.T) {
 		if a, ok := montar(rs, c.exe, c.titulo, ""); !ok || a.Name != c.nome {
 			t.Errorf("%s | %q: veio %q (ok=%v), esperado %q", c.exe, c.titulo, a.Name, ok, c.nome)
 		}
+	}
+	// títulos reais (Zen com espaço "Little Zen", Chrome, Edge com perfil): o nome do navegador no fim não atrapalha
+	reais := []struct{ exe, titulo, nome, det, estado string }{
+		{"zen", "(2) Feed | LinkedIn — Little Zen", "LinkedIn", "No LinkedIn", ""},
+		{"zen", "(2) João Vitor Marques | LinkedIn — Zen Browser", "LinkedIn", "No LinkedIn", ""},
+		{"chrome", "(2) Feed | LinkedIn - Google Chrome", "LinkedIn", "No LinkedIn", ""},
+		{"msedge", "Feed | LinkedIn - Pessoal - Microsoft​ Edge", "LinkedIn", "No LinkedIn", ""},
+		{"zen", "(1) Página Inicial / X — Little Zen", "X", "Vendo o X", ""},
+		{"chrome", "Home / X - Google Chrome", "X", "Vendo o X", ""},
+		{"zen", "ChatGPT: Chat, Work, Create & Code with AI — Little Zen", "ChatGPT", "Conversando com o ChatGPT", ""},
+		{"zen", "Netflix Brasil - assistir a séries online, assistir a filmes online — Little Zen", "Netflix", "Vendo algo na Netflix", ""},
+		{"zen", "Transform your business and become a Self-Driving Company | Replit — Little Zen", "Replit", "Programando no Replit", ""},
+		{"zen", "Corrige bugs by joao · Pull Request #3 · joao/faro — Little Zen", "GitHub", "Revisando PR", "joao/faro"},
+		{"zen", "Nova sessão - Claude — Little Zen", "Claude", "Conversando com o Claude", ""},
+		{"zen", "joaovitormarquesdev (Joao Vitor Marques) — Little Zen", "GitHub", "Vendo perfil", "joaovitormarquesdev"},
+	}
+	for _, c := range reais {
+		if a, ok := montar(rs, c.exe, c.titulo, ""); !ok || a.Name != c.nome || a.Details != c.det || a.State != c.estado {
+			t.Errorf("%s | %q: veio %q|%q|%q (ok=%v), esperado %q|%q|%q", c.exe, c.titulo, a.Name, a.Details, a.State, ok, c.nome, c.det, c.estado)
+		}
+	}
+	if a, _ := montar(rs, "zen", "Corrige bugs by joao · Pull Request #3 · joao/faro — Little Zen", ""); a.Link != "https://github.com/joao/faro/pull/3" {
+		t.Errorf("link do PR: %q", a.Link)
 	}
 	// não pode confundir: título comum com X ou LinkedIn no meio, e navegador sem relação
 	for _, tt := range []string{"Como usar o X do Excel - Google", "Receita de bolo", "LinkedIn Learning notes.txt"} {

@@ -62,7 +62,7 @@ Textos seus (menu **Usar o texto copiado** ou `status_manual` na config) usam o 
 | Sublime Text, Notepad++ | Editando código | programa |
 | Claude Code, Claude, ChatGPT | Programando com o Claude Code, Conversando com o Claude | título do terminal contém "claude"; app ou aba do navegador |
 | GitHub | Revisando PR, Vendo commit, Vendo repositório, Lendo código, Vendo perfil... com `dono/repo` e botão com link | título da aba do navegador, ou GitHub Desktop |
-| Terminal, Localhost | Rodando testes em Go, Rodando testes (npm), Compilando, Testando o projeto no navegador | CMD traz o comando no título; PowerShell/Windows Terminal só se o shell mudar o título. Localhost: título da aba com "localhost" |
+| Terminal | Rodando testes em Go, Rodando testes (npm), Compilando | CMD traz o comando no título; PowerShell/Windows Terminal só se o shell mudar o título |
 | Docker, Postman, DBeaver, Unity, Godot | Cuidando de containers, Testando APIs, Fazendo um jogo... | programa |
 | Figma, Notion, Vercel, Supabase, GitLab, Jira, Stack Overflow, MDN | Desenhando interfaces, Cuidando de deploys, Procurando respostas... | programa ou título da aba |
 | YouTube, Twitch, Netflix, Spotify | **Assistindo** YouTube · Vendo vídeos (o título do vídeo/música nunca é enviado) | título da aba ou programa |
