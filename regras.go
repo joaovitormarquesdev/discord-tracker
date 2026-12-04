@@ -122,8 +122,8 @@ var padrao = []regra{
 	{Exe: "githubdesktop", Nome: "GitHub", Icone: icoGitHub, Detalhes: "Gerenciando commits no GitHub Desktop"},
 	ghLink(regra{Titulo: "github", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub", Estado: "{projeto}", Projeto: `([\w.-]+/[\w.-]+)`}),
 	{Exe: "docker desktop", Nome: "Docker", Icone: icon8 + "color/512/docker.png", Detalhes: "Cuidando de containers"},
-	{Exe: "postman", Nome: "Postman", Detalhes: "Testando APIs"},
-	{Exe: "dbeaver", Nome: "DBeaver", Detalhes: "Mexendo no banco de dados"},
+	{Exe: "postman", Nome: "Postman", Icone: "https://github.com/postmanlabs.png", Detalhes: "Testando APIs"},
+	{Exe: "dbeaver", Nome: "DBeaver", Icone: "https://github.com/dbeaver.png", Detalhes: "Mexendo no banco de dados"},
 	{Exe: "unity", Nome: "Unity", Icone: icon8 + "color/512/unity.png", Detalhes: "Fazendo um jogo no {nome}"},
 	{Exe: "godot", Nome: "Godot", Icone: icon8 + "color/512/godot.png", Detalhes: "Fazendo um jogo no {nome}"},
 	{Exe: "figma," + navegadores, Titulo: "figma", Nome: "Figma", Icone: icon8 + "color/512/figma.png", Detalhes: "Desenhando interfaces no {nome}"},
@@ -132,7 +132,7 @@ var padrao = []regra{
 	web("supabase", "Supabase", icon8+"color/512/supabase.png", "Mexendo no Supabase"),
 	web("gitlab", "GitLab", icon8+"color/512/gitlab.png", "No GitLab"),
 	web("jira", "Jira", icon8+"color/512/jira.png", "Cuidando de tarefas no Jira"),
-	{Exe: "openbot", Nome: "OpenBot", Icone: "openbot", Detalhes: "Trabalhando com agentes de IA"}, // "openbot" = chave do asset enviado no Portal (Rich Presence > Recursos de arte)
+	{Exe: "openbot", Nome: "OpenBot", Icone: "https://raw.githubusercontent.com/joaovitormarquesdev/discord-tracker/main/docs/icones/openbot.png", Detalhes: "Trabalhando com agentes de IA"}, // hospedado no próprio repositório
 	{Exe: "cmd", Nome: "CMD", Icone: icoTerminal, Detalhes: "Rodando comandos no {nome}"},
 	{Exe: "powershell,pwsh", Nome: "PowerShell", Icone: icon8 + "color/512/powershell.png", Detalhes: "Rodando comandos no {nome}"},
 	{Exe: "mintty", Nome: "Git Bash", Icone: icoTerminal, Detalhes: "Rodando comandos no {nome}"},
