@@ -29,7 +29,7 @@ Você precisa de: Windows 10/11 e o Discord desktop aberto.
 
 **Compilar do código** (requer [Go](https://go.dev/dl/) 1.27+):
 ```powershell
-go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .
+go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe ./cmd/discord-tracker
 ```
 
 ### Menu da bandeja
@@ -129,7 +129,19 @@ go test -cover ./...
 DT_TEST_REDE=1 go test -run TestIconesExistem ./...
 go test -run xxx -fuzz FuzzMontar -fuzztime 30s ./...
 ```
-A lógica de decisão (`motor.go`), o cliente do Discord (`ipc.go`, testado com um Discord de mentira), as regras e a config têm testes; o GitHub Actions roda tudo a cada push. Só roda uma cópia do programa por vez.
+### Estrutura do repositório
+```
+cmd/discord-tracker/   o programa (pacote main): código e testes
+  motor.go             decide quando enviar ao Discord (lógica pura)
+  ipc.go               conversa com o Discord
+  regras.go            apps, ícones e tipos do cartão
+  config.go estado.go  config.json e escolhas do menu
+  tray_windows.go      bandeja e menus (Windows)
+docs/                  logo, capa, ícones e prints (os links dos ícones apontam para cá: não mover)
+scripts/               medir.ps1 (RAM e CPU)
+.github/               CI e formulários de issue
+```
+A lógica de decisão (`cmd/discord-tracker/motor.go`), o cliente do Discord (`ipc.go`, testado com um Discord de mentira), as regras e a config têm testes; o GitHub Actions roda tudo a cada push. Só roda uma cópia do programa por vez.
 
 ## Licença
 [MIT](LICENSE)
