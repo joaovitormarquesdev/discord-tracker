@@ -33,7 +33,7 @@ go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe ./cmd/discord-tra
 ```
 
 ### Menu da bandeja
-Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Status manual** (um texto fixo, como "Estudando" ou "Em reunião", no lugar do automático; também aceita o texto copiado) · **Mostrar o que estou vendo** (desligado por padrão: o streamer da Twitch ou o anime da Crunchyroll no lugar do texto genérico) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · **Adicionar app em foco...** · Abrir configuração · **Procurar atualização** · Sair.
+Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Status manual** (um texto fixo, como "Estudando" ou "Em reunião", no lugar do automático; também aceita o texto copiado) · **Mostrar o que estou vendo** (desligado por padrão: o canal da Twitch ou o anime da Crunchyroll no lugar do texto genérico) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · **Adicionar app em foco...** · Abrir configuração · **Procurar atualização** · Sair.
 
 **Adicionar app em foco...**: clique, troque para o programa que quer mostrar e espere 5 s; o Discord Tracker pega essa janela e cria a regra ("Usando *nome*") na configuração, sem editar JSON. O app novo aparece nos menus na próxima vez que o programa abrir. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
 
