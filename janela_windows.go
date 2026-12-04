@@ -23,8 +23,6 @@ var (
 	pQueryImageName      = kernel32.NewProc("QueryFullProcessImageNameW")
 )
 
-type janela struct{ exe, titulo string }
-
 // infoJanela devolve o programa (sem .exe, ex.: "Code") e o título da janela.
 func infoJanela(hwnd uintptr) janela {
 	tb := make([]uint16, 512)

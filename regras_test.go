@@ -222,3 +222,20 @@ func containsTexto(act map[string]any, s string) bool {
 	b, _ := json.Marshal(act)
 	return strings.Contains(string(b), s)
 }
+
+func TestNomesDeProgramasNoLinux(t *testing.T) {
+	_, rs, _ := carregar()
+	casos := []struct{ exe, titulo, nome string }{
+		{"code", "main.go - meu-projeto - Visual Studio Code", "VS Code"},
+		{"gnome-terminal-server", "go test ./...", "Terminal"},
+		{"jetbrains-idea", "meu-projeto – Main.java", "IntelliJ IDEA"},
+		{"firefox", "Revisando · Pull Request #12 · dono/repo · GitHub", "GitHub"},
+		{"google-chrome", "Vídeo - YouTube", "YouTube"},
+		{"docker-desktop", "Docker Desktop", "Docker"},
+	}
+	for _, c := range casos {
+		if a, ok := montar(rs, c.exe, c.titulo, ""); !ok || a.Name != c.nome {
+			t.Errorf("%s | %q: veio %q (ok=%v), esperado %q", c.exe, c.titulo, a.Name, ok, c.nome)
+		}
+	}
+}

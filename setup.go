@@ -133,3 +133,9 @@ func textoManual(s string) string {
 	}
 	return s
 }
+
+// entradaDesktop é o arquivo .desktop que faz o programa abrir com a sessão (Linux).
+func entradaDesktop(exe string) string {
+	q := strings.NewReplacer(`\`, `\\\\`, `"`, `\"`, "`", "\\`", `$`, `\$`).Replace(exe)
+	return "[Desktop Entry]\nType=Application\nName=Discord Tracker\nComment=Mostra no Discord o que você está fazendo\nExec=\"" + q + "\"\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+}

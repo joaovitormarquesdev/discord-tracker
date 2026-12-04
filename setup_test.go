@@ -134,3 +134,10 @@ func TestEstadoGuardaManual(t *testing.T) {
 		t.Error("manual não foi salvo")
 	}
 }
+
+func TestEntradaDesktop(t *testing.T) {
+	s := entradaDesktop(`/home/ana/meu "app"/dt`)
+	if !strings.HasPrefix(s, "[Desktop Entry]\n") || !strings.Contains(s, `Exec="/home/ana/meu \"app\"/dt"`) || !strings.Contains(s, "Type=Application") {
+		t.Errorf("entrada .desktop errada:\n%s", s)
+	}
+}

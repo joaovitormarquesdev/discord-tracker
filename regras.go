@@ -36,8 +36,12 @@ const (
 	icoGitHub   = icon8 + "fluency/512/github.png"
 	icoTerminal = icon8 + "fluency/512/command-line.png"
 
-	terminais   = "windowsterminal,cmd,powershell,pwsh,conhost,alacritty,wezterm-gui,mintty,warp"
-	navegadores = "zen,firefox,chrome,msedge,brave,opera,vivaldi,arc,librewolf,waterfox"
+	// Nomes dos programas no Linux (o que aparece em /proc ou a classe da janela).
+	terminaisLinux   = "gnome-terminal-server,konsole,kitty,xterm,tilix,xfce4-terminal,foot,terminator,ghostty,ptyxis,kgx,urxvt,st,x-terminal-emulator"
+	navegadoresLinux = "google-chrome,google-chrome-stable,chromium,chromium-browser,brave-browser,brave-browser-stable,microsoft-edge,microsoft-edge-stable,firefox-esr,navigator,zen-browser,vivaldi-bin,opera-browser"
+
+	terminais   = "windowsterminal,cmd,powershell,pwsh,conhost,alacritty,wezterm-gui,mintty,warp," + terminaisLinux
+	navegadores = "zen,firefox,chrome,msedge,brave,opera,vivaldi,arc,librewolf,waterfox," + navegadoresLinux
 	// "· dono/repo · GitHub" (ou "· dono/repo@abc1234 · GitHub" em commits): o fim dos títulos do GitHub.
 	repoFim = `· ([\w.-]+/[\w.-]+)(?:@[0-9a-f]+)? · GitHub`
 	// Título do VS Code e derivados: "arquivo - projeto - App" ou "projeto - App".
@@ -116,12 +120,12 @@ var padrao = []regra{
 	editor("code", "VS Code", "Visual Studio Code", icoCode),
 	editor("cursor", "Cursor", "Cursor", icon8+"color/512/cursor.png"),
 	editor("windsurf", "Windsurf", "Windsurf", "https://github.com/codeium.png"),
-	ide("zed", "Zed", "https://github.com/zed-industries.png"),
+	ide("zed,zed-editor,zeditor", "Zed", "https://github.com/zed-industries.png"),
 	ide("devenv", "Visual Studio", icon8+"color/512/visual-studio.png"),
-	ide("idea64", "IntelliJ IDEA", icon8+"color/512/intellij-idea.png"),
-	ide("pycharm64", "PyCharm", icon8+"color/512/pycharm.png"),
-	ide("webstorm64", "WebStorm", icon8+"color/512/webstorm.png"),
-	ide("studio64", "Android Studio", icon8+"color/512/android-studio.png"),
+	ide("idea64,idea,jetbrains-idea,jetbrains-idea-ce", "IntelliJ IDEA", icon8+"color/512/intellij-idea.png"),
+	ide("pycharm64,pycharm,jetbrains-pycharm,jetbrains-pycharm-ce", "PyCharm", icon8+"color/512/pycharm.png"),
+	ide("webstorm64,webstorm,jetbrains-webstorm", "WebStorm", icon8+"color/512/webstorm.png"),
+	ide("studio64,jetbrains-studio,studio", "Android Studio", icon8+"color/512/android-studio.png"),
 	{Exe: "sublime_text", Nome: "Sublime Text", Icone: icon8 + "color/512/sublime-text.png", Detalhes: "Editando código no {nome}"},
 	{Exe: "notepad++", Nome: "Notepad++", Icone: icon8 + "color/512/notepad-plus-plus.png", Detalhes: "Editando texto no {nome}"},
 	{Exe: "obsidian", Nome: "Obsidian", Icone: icoObsidian, Detalhes: "Organizando notas"},
@@ -148,9 +152,9 @@ var padrao = []regra{
 	// em navegadores aceita-se também isso, desde que o Nome comece com maiúscula (evita "Mercury (planet)").
 	{Regex: `^[\w-]+ \(.+\) · GitHub`, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo perfil", Estado: "{projeto}", Projeto: `^([\w-]+) \(`, Botao: "Ver perfil", Link: "https://github.com/{projeto}"},
 	{Exe: navegadores, Regex: `^[\w-]+ \((?-i:[A-Z])[^()]*\)(?: [—–-] [^—–-]+)?$`, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo perfil", Estado: "{projeto}", Projeto: `^([\w-]+) \(`, Botao: "Ver perfil", Link: "https://github.com/{projeto}"},
-	{Exe: "githubdesktop", Nome: "GitHub", Icone: icoGitHub, Detalhes: "Gerenciando commits no GitHub Desktop"},
+	{Exe: "githubdesktop,github-desktop", Nome: "GitHub", Icone: icoGitHub, Detalhes: "Gerenciando commits no GitHub Desktop"},
 	ghLink(regra{Titulo: "github", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub", Estado: "{projeto}", Projeto: `([\w.-]+/[\w.-]+)`}),
-	{Exe: "docker desktop", Nome: "Docker", Icone: icon8 + "color/512/docker.png", Detalhes: "Cuidando de containers"},
+	{Exe: "docker desktop,docker-desktop", Nome: "Docker", Icone: icon8 + "color/512/docker.png", Detalhes: "Cuidando de containers"},
 	{Exe: "postman", Nome: "Postman", Icone: "https://github.com/postmanlabs.png", Detalhes: "Testando APIs"},
 	{Exe: "dbeaver", Nome: "DBeaver", Icone: "https://github.com/dbeaver.png", Detalhes: "Mexendo no banco de dados"},
 	{Exe: "unity", Nome: "Unity", Icone: icon8 + "color/512/unity.png", Detalhes: "Fazendo um jogo no {nome}"},
@@ -181,7 +185,7 @@ var padrao = []regra{
 	{Exe: "cmd", Nome: "CMD", Icone: icoTerminal, Detalhes: "Rodando comandos no {nome}"},
 	{Exe: "powershell,pwsh", Nome: "PowerShell", Icone: icon8 + "color/512/powershell.png", Detalhes: "Rodando comandos no {nome}"},
 	{Exe: "mintty", Nome: "Git Bash", Icone: icoTerminal, Detalhes: "Rodando comandos no {nome}"},
-	{Exe: "windowsterminal,conhost,alacritty,wezterm-gui", Nome: "Terminal", Icone: icoTerminal, Detalhes: "Rodando comandos no terminal"},
+	{Exe: "windowsterminal,conhost,alacritty,wezterm-gui," + terminaisLinux, Nome: "Terminal", Icone: icoTerminal, Detalhes: "Rodando comandos no terminal"},
 }
 
 // preparar compila as regex; regra inválida é descartada.

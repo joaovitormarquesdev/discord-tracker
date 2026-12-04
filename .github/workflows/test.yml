@@ -1,7 +1,7 @@
 name: testes
 on: [push, pull_request]
 jobs:
-  test:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,3 +11,16 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - run: go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: sudo apt-get update && sudo apt-get install -y xvfb
+      - run: go vet ./...
+      - run: xvfb-run -a go test -race ./...
+      - run: CGO_ENABLED=0 go build -ldflags "-s -w" -o discord-tracker .
+      - name: Roda o programa de verdade (X virtual)
+        run: xvfb-run -a ./discord-tracker --teste
