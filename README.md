@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/social-preview.png" alt="Discord Tracker: mostre no Discord o que você está fazendo" width="100%"></p>
-<p align="center"><b>Rich Presence automático, pela janela em foco.</b><br>
+<p align="center"><img src="docs/logo.svg" width="72" alt="Discord Tracker"></p>
+<h1 align="center">Discord Tracker</h1>
+<p align="center"><b>Mostre no Discord o que você está fazendo, como o Rich Presence.</b><br>
 Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você troca de ferramenta.</p>
 <p align="center"><a href="#início-rápido">Início rápido</a> · <a href="#o-que-aparece">O que aparece</a> · <a href="#configuração">Configuração</a> · <a href="#desempenho">Desempenho</a> · <a href="#privacidade">Privacidade</a></p>
 <p align="center">
