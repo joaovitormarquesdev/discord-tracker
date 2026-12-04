@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type config struct {
@@ -30,13 +31,38 @@ func caminhoConfig() string {
 	return filepath.Join(dir, "config.json")
 }
 
-// carregar lê a config (cria uma vazia na primeira vez) e junta suas regras com as padrão.
-func carregar() (cfg config, regras []regra, err error) {
+// criarConfig grava o modelo na primeira execução (não mexe numa config que já existe).
+func criarConfig() {
 	p := caminhoConfig()
-	b, e := os.ReadFile(p)
-	if os.IsNotExist(e) {
+	if _, err := os.Stat(p); os.IsNotExist(err) {
 		os.MkdirAll(filepath.Dir(p), 0o755)
-		os.WriteFile(p, []byte("{\n  \"client_id\": \"\",\n  \"regras\": []\n}\n"), 0o644)
+		gravarAtomico(p, []byte(modeloConfig))
+	}
+}
+
+// gravarAtomico escreve num arquivo temporário e renomeia: quem lê ao mesmo tempo nunca vê o arquivo pela metade.
+// No Windows o rename falha enquanto outro programa (editor, antivírus) segura o arquivo: tenta de novo e,
+// se continuar preso, grava direto para não perder a escolha.
+func gravarAtomico(p string, b []byte) error {
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return err
+	}
+	for i := 0; i < 3; i++ {
+		if os.Rename(tmp, p) == nil {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	os.Remove(tmp)
+	return os.WriteFile(p, b, 0o644)
+}
+
+// carregar lê a config (sem criar nada) e junta suas regras com as padrão.
+func carregar() (cfg config, regras []regra, err error) {
+	b, e := os.ReadFile(caminhoConfig())
+	if os.IsNotExist(e) {
+		// sem config ainda: valores padrão
 	} else if e != nil {
 		err = e
 	} else if e := json.Unmarshal(b, &cfg); e != nil {

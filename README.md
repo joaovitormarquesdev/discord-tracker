@@ -118,7 +118,7 @@ O programa acorda a cada 5 s, olha a janela em foco e só fala com o Discord qua
 ## Privacidade
 - Só as ferramentas das regras são enviadas. Navegador (fora dos sites da tabela), jogos e o resto são ignorados; depois de 30 s fora da lista, o status some.
 - Nunca vão para o Discord: nome de arquivo, título de vídeo ou música, título completo de aba.
-- O botão do GitHub leva o nome do repositório no link: em repositório privado isso expõe o nome dele. Use `"sem_botoes": true` se não quiser.
+- **Nomes de projeto e repositório vão para o Discord:** no VS Code (e parecidos) aparece o nome da pasta do projeto, e no GitHub o `dono/repositório` aparece no texto do status e no link do botão. Em projeto ou repositório privado, isso expõe o nome dele. `"sem_botoes": true` tira só o botão; para não mostrar nada, coloque o app em **Esconder apps** (ou em `"desativados"`, ex.: `["GitHub"]`).
 - Sem conta, sem token de usuário, sem telemetria. Os ícones são links que o próprio Discord carrega.
 
 ## Desenvolvimento

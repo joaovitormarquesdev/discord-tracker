@@ -103,6 +103,32 @@ func TestDefinirMostraErroDoDiscord(t *testing.T) {
 	}
 }
 
+func TestDefinirIgnoraQuadroAvulso(t *testing.T) {
+	c, d := novoPar(t)
+	go func() {
+		_, b := d.ler(t)
+		var m map[string]any
+		json.Unmarshal(b, &m)
+		d.enviar(1, `{"cmd":"DISPATCH","evt":"ACTIVITY_JOIN","data":{}}`)                      // evento que ninguém pediu
+		d.enviar(1, `{"cmd":"SET_ACTIVITY","evt":"ERROR","nonce":"velho","data":{"message":"x"}}`) // resposta de outro pedido
+		d.enviar(1, `{"cmd":"SET_ACTIVITY","evt":null,"nonce":"`+m["nonce"].(string)+`"}`)
+	}()
+	if err := c.definir(&activity{Details: "ok"}); err != nil {
+		t.Fatalf("devia esperar a resposta com o nonce certo, veio %v", err)
+	}
+}
+
+func TestDefinirFechamentoNaoEhSucesso(t *testing.T) {
+	c, d := novoPar(t)
+	go func() {
+		d.ler(t)
+		d.enviar(2, `{"code":1000,"message":"fechando"}`)
+	}()
+	if err := c.definir(&activity{Details: "ok"}); err == nil {
+		t.Error("op 2 (fechar) devia virar erro")
+	}
+}
+
 func TestDefinirResponderPing(t *testing.T) {
 	c, d := novoPar(t)
 	pong := make(chan string, 1)

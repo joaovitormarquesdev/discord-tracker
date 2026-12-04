@@ -209,13 +209,21 @@ func (c *ipc) definir(a *activity) error {
 				}
 				continue
 			}
+			if op == 2 { // o Discord fechou a conexão: não é resposta ao pedido
+				return errors.New("o Discord fechou a conexão")
+			}
 			var r struct {
-				Evt  string `json:"evt"`
-				Data struct {
+				Cmd   string `json:"cmd"`
+				Evt   string `json:"evt"`
+				Nonce string `json:"nonce"`
+				Data  struct {
 					Message string `json:"message"`
 				} `json:"data"`
 			}
 			json.Unmarshal(corpo, &r)
+			if r.Cmd == "DISPATCH" || (r.Nonce != "" && r.Nonce != n) { // evento avulso ou resposta de outro pedido: espera a nossa
+				continue
+			}
 			if r.Evt == "ERROR" {
 				return fmt.Errorf("Discord recusou: %s", r.Data.Message)
 			}

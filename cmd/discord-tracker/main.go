@@ -34,8 +34,9 @@ func main() {
 	if !instanciaUnica() { // duas cópias brigariam pelo mesmo status
 		return
 	}
+	criarConfig()
 	u := novaUI()
-	if cfg.ClientID == "" { // primeira execução: guia o usuário até o Developer Portal
+	if cfg.ClientID == "" && err == nil { // primeira execução: guia o usuário até o Developer Portal (config quebrada não é primeira execução)
 		go func() {
 			caixa("Discord Tracker", textoBoasVindas)
 			abrirPortal()
@@ -58,7 +59,14 @@ func rodar(cfg config, regras []regra, u *ui) {
 		conn   *ipc
 		m      motor
 		modCfg time.Time
+		errCfg error // config com erro: segue com a última config boa e o aviso fica na bandeja até ser corrigida
 	)
+	st := func(s string) { // status da bandeja; com a config quebrada, o aviso tem prioridade
+		if errCfg != nil {
+			s = "Config inválida: " + errCfg.Error()
+		}
+		u.status(s)
+	}
 	soltar := func() { // fecha a conexão (o Discord apaga o status sozinho)
 		if conn != nil {
 			conn.close()
@@ -71,7 +79,7 @@ func rodar(cfg config, regras []regra, u *ui) {
 			soltar()
 		}
 	}
-	for ; ; u.esperar() {
+	for ; ; u.esperar(m.urgente) { // pedido do menu ainda pendente: volta em minUrgente, não em 5 s
 		if u.urgente.Swap(false) {
 			m.forcar()
 		}
@@ -82,10 +90,15 @@ func rodar(cfg config, regras []regra, u *ui) {
 				if novo.ClientID != cfg.ClientID {
 					soltar()
 				}
+				if errCfg != nil { // estava quebrada: tira o aviso já, sem esperar o próximo status
+					errCfg = nil
+					st("Config corrigida")
+				}
 				cfg, regras = novo, rs
 				u.definirPerfis(novo.Perfis)
 			} else {
-				u.status("Config inválida: " + err.Error())
+				errCfg = err
+				st("") // mostra o aviso na hora (st troca pelo erro)
 			}
 		}
 		agora := time.Now()
@@ -94,21 +107,22 @@ func rodar(cfg config, regras []regra, u *ui) {
 		lista := janelas()
 		u.marcarAbertos(abertos(regras, lista))
 		if cfg.ClientID == "" {
-			u.status("Falta o client_id (menu > Abrir configuração)")
+			m.urgente = false // nada a enviar: não fica acordando a cada 2 s
+			st("Falta o client_id (menu > Abrir configuração)")
 			continue
 		}
 		if dentroDaPausa(agora, cfg.Pausa.Das, cfg.Pausa.Ate) {
 			if m.parar(agora) {
 				apagar()
 			}
-			u.status("Pausa programada (" + cfg.Pausa.Das + " às " + cfg.Pausa.Ate + ")")
+			st("Pausa programada (" + cfg.Pausa.Das + " às " + cfg.Pausa.Ate + ")")
 			continue
 		}
 		if u.pausado.Load() {
 			if m.parar(agora) {
 				apagar()
 			}
-			u.status("Pausado")
+			st("Pausado")
 			continue
 		}
 		var a activity
@@ -129,10 +143,10 @@ func rodar(cfg config, regras []regra, u *ui) {
 		switch acao {
 		case apagar_:
 			apagar()
-			u.status("Nada para mostrar")
+			st("Nada para mostrar")
 		case nada:
 			if !ok { // sem nada em foco que possa ser mostrado (app escondido, sem regra...)
-				u.status("Nada para mostrar")
+				st("Nada para mostrar")
 			}
 		case enviar:
 			if conn == nil {
@@ -140,7 +154,7 @@ func rodar(cfg config, regras []regra, u *ui) {
 				if conn, err = conectar(cfg.ClientID); err != nil {
 					conn = nil
 					m.falhou()
-					u.status(err.Error())
+					st(err.Error())
 					continue
 				}
 			}
@@ -157,10 +171,10 @@ func rodar(cfg config, regras []regra, u *ui) {
 			}
 			if err := conn.definir(&a); err != nil {
 				soltar()
-				u.status(err.Error())
+				st(err.Error())
 				continue
 			}
-			u.status(a.Details + " " + a.State)
+			st(a.Details + " " + a.State)
 		}
 	}
 }

@@ -216,3 +216,12 @@ func TestUrgenteSemNadoApagaNaHora(t *testing.T) {
 		t.Fatalf("pedido do menu sem nada para mostrar deveria apagar na hora, deu %v", ac)
 	}
 }
+
+func TestPararLimpaPedidoDoMenu(t *testing.T) {
+	var m motor
+	m.forcar()
+	m.parar(time.Now())
+	if m.urgente {
+		t.Error("depois de parar, o pedido do menu não deve ficar pendente (acordaria a cada 2 s)")
+	}
+}

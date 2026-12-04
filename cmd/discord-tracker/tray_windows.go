@@ -4,7 +4,7 @@ package main
 
 import (
 	"os"
-	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -350,7 +350,17 @@ func anexarConsole() {
 }
 
 // abrirConfig abre o config.json no programa padrão do Windows.
-func abrirConfig() { exec.Command("cmd", "/c", "start", "", caminhoConfig()).Start() }
+func abrirConfig() { abrir(caminhoConfig()) }
+
+// proprioExe é o nome do programa em execução (sem .exe), para não adicionar o próprio Discord Tracker como app.
+func proprioExe() string {
+	p, err := os.Executable()
+	if err != nil {
+		return "discord-tracker"
+	}
+	b := filepath.Base(p)
+	return strings.TrimSuffix(b, filepath.Ext(b))
+}
 
 // colarID salva na config o Application ID que está na área de transferência.
 func (u *ui) colarID() {
@@ -371,7 +381,7 @@ func (u *ui) adicionarApp() {
 	caixa("Discord Tracker", "Troque para o app que você quer adicionar.\n\nDepois de clicar em OK, vou olhar a janela em foco por 5 segundos.")
 	time.Sleep(5 * time.Second)
 	exe, titulo := janelaAtiva()
-	if exe == "" || strings.EqualFold(exe, "discord-tracker") || strings.HasPrefix(strings.ToLower(exe), "dt-") {
+	if exe == "" || strings.EqualFold(exe, "discord-tracker") || strings.EqualFold(exe, proprioExe()) {
 		caixa("Discord Tracker", "Não consegui identificar o app. Deixe o app que quer adicionar em foco durante os 5 segundos e tente de novo.")
 		return
 	}
@@ -406,9 +416,14 @@ func (u *ui) atualizarJa() {
 }
 
 // esperar dorme até a próxima checagem, ou menos se o usuário mexer no menu.
-func (u *ui) esperar() {
+// pressa: um pedido do menu ainda não foi enviado (limite de minUrgente); volta logo para tentar de novo.
+func (u *ui) esperar(pressa bool) {
+	d := intervalo
+	if pressa {
+		d = minUrgente
+	}
 	select {
 	case <-u.acordar:
-	case <-time.After(intervalo):
+	case <-time.After(d):
 	}
 }
