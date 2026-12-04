@@ -1,7 +1,7 @@
-<p align="center"><img src="docs/social-preview.png" alt="Discord Tracker: mostre no Discord o que você está fazendo" width="100%"></p>
+<p align="center"><img src="docs/social-preview.png" alt="Discord Tracker: compartilhe suas atividades no Discord" width="100%"></p>
 <p align="center"><img src="docs/logo.svg" width="72" alt="Discord Tracker"></p>
 <h1 align="center">Discord Tracker</h1>
-<p align="center"><b>Mostre no Discord o que você está fazendo, como o Rich Presence.</b><br>
+<p align="center"><b>Compartilhe suas atividades no Discord, automaticamente.</b><br>
 Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você troca de ferramenta.</p>
 <p align="center"><a href="#início-rápido">Início rápido</a> · <a href="#o-que-aparece">O que aparece</a> · <a href="#configuração">Configuração</a> · <a href="#desempenho">Desempenho</a> · <a href="#privacidade">Privacidade</a></p>
 <p align="center">
@@ -13,7 +13,7 @@ Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você
 
 <p align="center"><img src="docs/screenshots/perfil.png" width="420" alt="Cartão de atividade no perfil do Discord"><br><sub>Como aparece no perfil: VS Code com o ícone da linguagem no canto (aqui, TypeScript), projeto e tempo.</sub></p>
 
-Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e mostra, por exemplo, **"Escrevendo TypeScript · no projeto meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~28 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC.
+Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e compartilha, por exemplo, **"Escrevendo TypeScript · no projeto meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~28 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC. **Você decide o que compartilhar**: esconda os apps que quiser, pause quando preferir ou use um status manual.
 
 ## Início rápido
 Você precisa de: Windows 10/11 e o Discord desktop aberto.
