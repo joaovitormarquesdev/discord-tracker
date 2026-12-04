@@ -30,6 +30,7 @@ type activity struct {
 	Botao, Link           string // botão clicável (aparece no perfil para os outros; precisa de https)
 	SmallImage, SmallText string // ícone pequeno no canto do ícone grande
 	Exibir                int    // o que aparece na lista de membros: 0 nome do app, 1 segunda linha, 2 primeira linha
+	Tipo                  int    // 0 jogando, 2 ouvindo, 3 assistindo, 5 competindo
 }
 
 // ipc fala o protocolo local do Discord (RPC por pipe): quadros de 8 bytes de cabeçalho + JSON.
@@ -124,6 +125,9 @@ func texto(s string) string {
 // montarAtividade monta o JSON de SET_ACTIVITY (separado de definir para poder ser testado).
 func montarAtividade(a *activity) map[string]any {
 	act := map[string]any{}
+	if a.Tipo > 0 {
+		act["type"] = a.Tipo
+	}
 	if t := texto(a.Name); t != "" {
 		act["name"] = t
 	}

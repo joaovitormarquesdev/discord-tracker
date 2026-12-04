@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
 
 // carregarPadrao: só as regras padrão, sem tocar no disco.
 func carregarPadrao() (config, []regra, error) {
@@ -169,4 +173,52 @@ func TestTitulosEstranhos(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestAppsNovosETipos(t *testing.T) {
+	_, regras, _ := carregarPadrao()
+	casos := []struct {
+		exe, titulo, nome, det string
+		tipo                   int
+	}{
+		{"zen", "Aprendendo Go em 1 hora - YouTube — Zen Browser", "YouTube", "Vendo vídeos", 3},
+		{"chrome", "(3) YouTube - Google Chrome", "YouTube", "Vendo vídeos", 3},
+		{"Spotify", "Artista - Música", "Spotify", "Ouvindo música", 2},
+		{"zen", "How to X - Stack Overflow — Zen Browser", "Stack Overflow", "Procurando respostas no Stack Overflow", 0},
+		{"zen", "Array - JavaScript | MDN — Zen Browser", "MDN", "Lendo a documentação do MDN", 0},
+		{"zen", "Netflix — Zen Browser", "Netflix", "Vendo algo na Netflix", 3},
+		{"zen", "streamer - Twitch — Zen Browser", "Twitch", "Vendo lives", 0},
+		{"windsurf", "main.go - app - Windsurf", "Windsurf", "Escrevendo Go", 0},
+		{"zed", "app — main.go", "Zed", "Programando no Zed", 0},
+	}
+	for _, c := range casos {
+		a, ok := montar(regras, c.exe, c.titulo, "")
+		if !ok || a.Name != c.nome || a.Details != c.det || a.Tipo != c.tipo {
+			t.Errorf("%q: %q|%q tipo %d (ok=%v); esperado %q|%q tipo %d", c.titulo, a.Name, a.Details, a.Tipo, ok, c.nome, c.det, c.tipo)
+		}
+		if a.Details != "" && (len(a.State) > 0 && c.nome == "YouTube") {
+			t.Errorf("YouTube não deve enviar o título do vídeo: %q", a.State)
+		}
+	}
+	// o título do vídeo/música nunca vai para o Discord
+	for _, exe := range []string{"zen", "Spotify"} {
+		a, _ := montar(regras, exe, "Segredo do vídeo - YouTube — Zen Browser", "")
+		if act := montarAtividade(&a); act["details"] == "" || containsTexto(act, "Segredo") {
+			t.Errorf("vazou o título: %v", act)
+		}
+	}
+	if tipoDe("assistindo") != 3 || tipoDe("OUVINDO") != 2 || tipoDe("competindo") != 5 || tipoDe("") != 0 || tipoDe("x") != 0 {
+		t.Error("tipoDe")
+	}
+	if act := montarAtividade(&activity{Details: "Vendo vídeos", Tipo: 3}); act["type"] != 3 {
+		t.Errorf("type não foi enviado: %v", act)
+	}
+	if act := montarAtividade(&activity{Details: "Usando VS Code"}); act["type"] != nil {
+		t.Error("jogando não precisa de type")
+	}
+}
+
+func containsTexto(act map[string]any, s string) bool {
+	b, _ := json.Marshal(act)
+	return strings.Contains(string(b), s)
 }

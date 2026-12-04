@@ -7,8 +7,16 @@ import (
 	"time"
 )
 
+// versao é preenchida na compilação (-ldflags "-X main.versao=v0.1.0").
+var versao = "dev"
+
 func main() {
 	cfg, regras, err := carregar()
+	if len(os.Args) > 1 && (os.Args[1] == "--versao" || os.Args[1] == "--version") {
+		anexarConsole()
+		fmt.Println("discord-tracker", versao)
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "--teste" { // mostra o que seria enviado, sem conectar
 		anexarConsole()
 		exe, titulo := janelaAtiva()
@@ -20,6 +28,9 @@ func main() {
 		return
 	}
 	u := novaUI()
+	if cfg.ClientID == "" { // primeira execução: abre a config para colar o Application ID
+		abrirConfig()
+	}
 	if err != nil {
 		u.status("Config inválida: " + err.Error())
 	}
@@ -95,7 +106,7 @@ func rodar(cfg config, regras []regra, u *ui) {
 			exe, titulo := janelaAtiva()
 			a, ok = montar(regras, exe, titulo, "")
 		}
-		if ok && !u.permitido(a.Name) { // app escondido ou fora do perfil: nada é enviado
+		if ok && (cfg.desativado(a.Name) || !u.permitido(a.Name)) { // app desativado, escondido ou fora do perfil: nada é enviado
 			ok = false
 		}
 		acao, a := m.decidir(agora, a, ok)

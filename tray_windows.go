@@ -114,7 +114,7 @@ func (u *ui) executar(apps, perfis []string) {
 	sort.Strings(perfis)
 	systray.Run(func() {
 		systray.SetIcon(icone())
-		systray.SetTooltip("Discord Tracker")
+		systray.SetTooltip("Discord Tracker " + versao)
 		u.mu.Lock()
 		u.item = systray.AddMenuItem(u.texto, "")
 		u.mu.Unlock()
@@ -250,9 +250,7 @@ func (u *ui) executar(apps, perfis []string) {
 				inicia.Check()
 			}
 		})
-		systray.AddMenuItem("Abrir configuração", "").Click(func() {
-			exec.Command("cmd", "/c", "start", "", caminhoConfig()).Start()
-		})
+		systray.AddMenuItem("Abrir configuração", "").Click(abrirConfig)
 		systray.AddSeparator()
 		systray.AddMenuItem("Sair", "").Click(systray.Quit)
 	}, func() {})
@@ -293,3 +291,6 @@ func anexarConsole() {
 		os.Stdout = f
 	}
 }
+
+// abrirConfig abre o config.json no programa padrão do Windows.
+func abrirConfig() { exec.Command("cmd", "/c", "start", "", caminhoConfig()).Start() }

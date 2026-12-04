@@ -4,62 +4,79 @@
 Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você troca de ferramenta.</p>
 <p align="center"><a href="#início-rápido">Início rápido</a> · <a href="#o-que-aparece">O que aparece</a> · <a href="#configuração">Configuração</a> · <a href="#privacidade">Privacidade</a></p>
 <p align="center">
+<a href="https://github.com/joaovitormarquesdev/discord-tracker/releases/latest"><img alt="Baixar" src="https://img.shields.io/github/v/release/joaovitormarquesdev/discord-tracker?label=baixar&color=5865F2"></a>
 <img alt="Go" src="https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white">
 <img alt="Windows" src="https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white">
 <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-5865F2">
 </p>
 
-<p align="center"><img src="docs/screenshots/perfil.png" width="420" alt="Cartão de atividade no perfil do Discord"><br><sub>Como aparece no perfil: VS Code com o ícone da linguagem no canto, projeto e tempo.</sub></p>
+<p align="center"><img src="docs/screenshots/perfil.png" width="420" alt="Cartão de atividade no perfil do Discord"><br><sub>Como aparece no perfil: VS Code com o ícone da linguagem no canto (aqui, TypeScript), projeto e tempo.</sub></p>
 
-Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e mostra, por exemplo, **"Usando VS Code · Editando meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~15 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC.
+Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e mostra, por exemplo, **"Escrevendo TypeScript · no projeto meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~15 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC.
+
+## Início rápido
+Você precisa de: Windows 10/11 e o Discord desktop aberto.
+
+1. **Baixe** o `discord-tracker.exe` na [página de releases](https://github.com/joaovitormarquesdev/discord-tracker/releases/latest) e coloque numa pasta sua (por exemplo `C:\Users\você\discord-tracker`).
+2. **Crie um aplicativo no Discord**: abra [discord.com/developers/applications](https://discord.com/developers/applications) → *New Application* → dê o nome que quiser (o programa troca o "Jogando ..." para a ferramenta em uso) → copie o **Application ID**.
+3. **Rode** o `discord-tracker.exe`. Na primeira vez ele abre o arquivo de configuração: cole o ID em `"client_id"` e salve. Não precisa reiniciar.
+4. Pronto: o ícone aparece na bandeja do Windows, perto do relógio. Clique com o botão direito → **Iniciar com o Windows** para ele abrir sozinho.
+5. *(Opcional)* Desative apps que você não quer mostrar: bandeja → **Esconder apps**, ou `"desativados": ["YouTube", "Netflix"]` na configuração.
+
+> **Aviso do Windows:** o `.exe` não é assinado digitalmente, então o SmartScreen pode mostrar "O Windows protegeu o computador". Clique em *Mais informações* → *Executar assim mesmo*. O código é aberto e o programa fala só com o Discord no seu PC; para ter certeza, compare o SHA-256 da release (`certutil -hashfile discord-tracker.exe SHA256`) ou compile você mesmo.
+
+**Compilar do código** (requer [Go](https://go.dev/dl/) 1.27+):
+```powershell
+go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .
+```
+
+### Menu da bandeja
+Status atual · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · Abrir configuração · Sair. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
+
+Quando você volta a um app, o tempo dele continua de onde parou (zera após 30 min fora), e o status só troca depois de 10 s com o novo app em foco.
 
 ## O que aparece
 | Ferramenta | Status (exemplos) | Como é reconhecida |
 |---|---|---|
-| VS Code, Cursor | Escrevendo Go · no projeto *x*, com o ícone da linguagem no canto (vem da extensão; o nome do arquivo não é enviado) | programa; projeto e arquivo vêm do título |
-| IntelliJ, PyCharm, WebStorm, Android Studio, Visual Studio | Programando no *IDE* · no projeto *x* | programa |
+| VS Code, Cursor, Windsurf | Escrevendo Go · no projeto *x*, com o ícone da linguagem no canto (vem da extensão; o nome do arquivo não é enviado) | programa; projeto e arquivo vêm do título |
+| IntelliJ, PyCharm, WebStorm, Android Studio, Visual Studio, Zed | Programando no *IDE* · no projeto *x* | programa |
 | Sublime Text, Notepad++ | Editando código | programa |
-| Claude Code | Programando com o Claude Code | título do terminal contém "claude" |
+| Claude Code, Claude, ChatGPT | Programando com o Claude Code, Conversando com o Claude | título do terminal contém "claude"; app ou aba do navegador |
 | GitHub | Revisando PR, Vendo commit, Vendo repositório, Lendo código, Vendo perfil... com `dono/repo` e botão com link | título da aba do navegador, ou GitHub Desktop |
 | Terminal, Localhost | Rodando testes em Go, Rodando testes (npm), Compilando, Testando o projeto no navegador | CMD traz o comando no título; PowerShell/Windows Terminal só se o shell mudar o título. Localhost: título da aba com "localhost" |
 | Docker, Postman, DBeaver, Unity, Godot | Cuidando de containers, Testando APIs, Fazendo um jogo... | programa |
-| Figma, Notion, Vercel, Supabase, GitLab, Jira | Desenhando interfaces, Cuidando de deploys... | programa ou título da aba |
+| Figma, Notion, Vercel, Supabase, GitLab, Jira, Stack Overflow, MDN | Desenhando interfaces, Cuidando de deploys, Procurando respostas... | programa ou título da aba |
+| YouTube, Twitch, Netflix, Spotify | **Assistindo** YouTube · Vendo vídeos (o título do vídeo/música nunca é enviado) | título da aba ou programa |
 | Obsidian, OpenBot | Organizando notas, Trabalhando com agentes de IA | programa |
-| CMD, PowerShell, Git Bash, Windows Terminal | Rodando comandos no *terminal* | programa |
+| CMD, PowerShell, Git Bash, Warp, Windows Terminal | Rodando comandos no *terminal* | programa |
 
-No GitHub também aparece um **botão clicável** no perfil (para outras pessoas; o Discord não mostra o botão no seu próprio perfil): Ver PR, Ver issue, Ver repositório ou Ver perfil. Em "Perfil" o título da aba é "usuário (Nome)".
+O cartão pode dizer **Jogando**, **Assistindo**, **Ouvindo** ou **Competindo** (campo `tipo` da regra); o texto livre do Discord não dá para mudar. No GitHub também aparece um **botão clicável** no perfil (para outras pessoas; o Discord não mostra o botão no seu próprio perfil): Ver PR, Ver issue, Ver repositório ou Ver perfil.
 
 Funciona com a **aba ativa** do navegador (o título da janela traz o título da aba). Só o nome do repositório vai para o Discord, nunca o título da página.
 
-## Início rápido
-Requisitos: Windows, Discord desktop aberto, [Go](https://go.dev/dl/) 1.27+.
-
-1. Crie um aplicativo em [discord.com/developers/applications](https://discord.com/developers/applications). O nome dele aparece como "Jogando ..." (o programa troca esse nome para a ferramenta em uso, ex.: "Jogando VS Code"). Copie o **Application ID**.
-2. Compile e rode:
-```powershell
-go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .
-.\discord-tracker.exe
-```
-3. Clique no ícone da bandeja → **Abrir configuração** e cole o `client_id`. Não precisa reiniciar.
-
-Menu da bandeja: status atual, **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco), **Esconder apps** (nada deles é enviado), **Perfil** (só os apps de um perfil da config), **Hoje** (tempo de hoje por app), Pausar/Retomar, Iniciar com o Windows, Abrir configuração e Sair. As escolhas ficam salvas em `%APPDATA%discord-trackerstado.json`.
-
-Quando você volta a um app, o tempo dele continua de onde parou (zera após 30 min fora), e o status só troca depois de 10 s com o novo app em foco.
-
 ## Configuração
-Arquivo `%APPDATA%\discord-tracker\config.json` (criado na primeira execução):
+Arquivo `%APPDATA%\discord-tracker\config.json` (criado na primeira execução; recarregado ao salvar):
 ```json
 {
   "client_id": "SEU_APPLICATION_ID",
+  "desativados": ["Netflix"],
   "regras": [
     { "exe": "figma", "nome": "Figma", "detalhes": "Desenhando no {nome}", "icone": "https://exemplo.com/figma.png" }
   ]
 }
 ```
-Opções gerais: `"exibir_na_lista"` (`"detalhes"` padrão, `"estado"` ou `"nome"`) escolhe o que aparece na lista de membros, e `"sem_botoes": true` desliga o botão com link. `"pausa": {"das": "23:00", "ate": "07:00"}` desliga o status nesse horário, e `"perfis": {"Trabalho": ["VS Code", "GitHub"]}` cria perfis para o menu. Suas regras valem antes das padrão. Campos: `exe` (programas, minúsculas, sem `.exe`, separados por vírgula), `titulo` (trecho do título), `regex` (o título precisa casar), `nome`, `icone` (URL de PNG), `detalhes` e `estado` (aceitam `{nome}` e `{projeto}`) e `projeto` (regex com 1 grupo aplicada ao título), `numero` (idem, para `{num}`), `botao` e `link` (botão clicável; aceita `{projeto}` e `{num}`). Para ver o que seria enviado agora: `.\discord-tracker.exe --teste`.
+Opções gerais:
+- `"desativados"`: nomes de apps que nunca aparecem (os mesmos nomes da tabela acima).
+- `"exibir_na_lista"`: `"detalhes"` (padrão), `"estado"` ou `"nome"`, o que aparece na lista de membros.
+- `"sem_botoes": true` desliga o botão com link.
+- `"pausa": {"das": "23:00", "ate": "07:00"}` desliga o status nesse horário.
+- `"perfis": {"Trabalho": ["VS Code", "GitHub"]}` cria perfis para o menu.
+
+Suas regras valem antes das padrão. Campos de uma regra: `exe` (programas, minúsculas, sem `.exe`, separados por vírgula), `titulo` (trecho do título), `regex` (o título precisa casar), `nome`, `tipo`, `icone` e `icone_pequeno` (URLs de PNG), `detalhes` e `estado` (aceitam `{nome}`, `{projeto}`, `{linguagem}` e `{num}`), `projeto`, `arquivo` e `numero` (regex com 1 grupo aplicadas ao título), `botao` e `link` (botão clicável). Para ver o que seria enviado agora: `.\discord-tracker.exe --teste`; a versão: `--versao`.
 
 ## Privacidade
-- Só as ferramentas das regras são enviadas. Navegador (fora do GitHub), jogos e o resto são ignorados; depois de 30 s fora da lista, o status some.
+- Só as ferramentas das regras são enviadas. Navegador (fora dos sites da tabela), jogos e o resto são ignorados; depois de 30 s fora da lista, o status some.
+- Nunca vão para o Discord: nome de arquivo, título de vídeo ou música, título completo de aba.
 - O botão do GitHub leva o nome do repositório no link: em repositório privado isso expõe o nome dele. Use `"sem_botoes": true` se não quiser.
 - Sem conta, sem token de usuário, sem telemetria. Os ícones são links que o próprio Discord carrega.
 

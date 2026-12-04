@@ -13,6 +13,7 @@ type regra struct {
 	Titulo   string `json:"titulo"`        // trecho do título da janela (minúsculas; "" = qualquer)
 	Regex    string `json:"regex"`         // alternativa a titulo: o título da janela precisa casar (sem diferenciar maiúsculas)
 	Nome     string `json:"nome"`          // ex.: "VS Code"; aparece em "Jogando <nome>"
+	Tipo     string `json:"tipo"`          // "jogando" (padrão), "assistindo", "ouvindo" ou "competindo": muda o "Jogando" do cartão
 	Icone    string `json:"icone"`         // URL de PNG; o Discord é quem baixa
 	IconeP   string `json:"icone_pequeno"` // URL de PNG do ícone pequeno (canto do ícone grande)
 	TextoP   string `json:"texto_pequeno"` // texto do ícone pequeno
@@ -35,7 +36,7 @@ const (
 	icoGitHub   = icon8 + "fluency/512/github.png"
 	icoTerminal = icon8 + "fluency/512/command-line.png"
 
-	terminais   = "windowsterminal,cmd,powershell,pwsh,conhost,alacritty,wezterm-gui,mintty"
+	terminais   = "windowsterminal,cmd,powershell,pwsh,conhost,alacritty,wezterm-gui,mintty,warp"
 	navegadores = "zen,firefox,chrome,msedge,brave,opera,vivaldi,arc,librewolf,waterfox"
 	// "· dono/repo · GitHub" (ou "· dono/repo@abc1234 · GitHub" em commits): o fim dos títulos do GitHub.
 	repoFim = `· ([\w.-]+/[\w.-]+)(?:@[0-9a-f]+)? · GitHub`
@@ -114,6 +115,8 @@ var padrao = []regra{
 	{Exe: navegadores, Regex: `(?:^|[-–—] )ChatGPT(?: [-–—]|$)`, Nome: "ChatGPT", Icone: icon8 + "color/512/chatgpt.png", Detalhes: "Conversando com o ChatGPT"},
 	editor("code", "VS Code", "Visual Studio Code", icoCode),
 	editor("cursor", "Cursor", "Cursor", icon8+"color/512/cursor.png"),
+	editor("windsurf", "Windsurf", "Windsurf", "https://github.com/codeium.png"),
+	ide("zed", "Zed", "https://github.com/zed-industries.png"),
 	ide("devenv", "Visual Studio", icon8+"color/512/visual-studio.png"),
 	ide("idea64", "IntelliJ IDEA", icon8+"color/512/intellij-idea.png"),
 	ide("pycharm64", "PyCharm", icon8+"color/512/pycharm.png"),
@@ -158,6 +161,13 @@ var padrao = []regra{
 	web("supabase", "Supabase", icon8+"color/512/supabase.png", "Mexendo no Supabase"),
 	web("gitlab", "GitLab", icon8+"color/512/gitlab.png", "No GitLab"),
 	web("jira", "Jira", icon8+"color/512/jira.png", "Cuidando de tarefas no Jira"),
+	{Exe: "spotify", Nome: "Spotify", Tipo: "ouvindo", Icone: icon8 + "color/512/spotify.png", Detalhes: "Ouvindo música"},
+	{Exe: navegadores, Regex: `(?:^|^\(\d+\) |[-–—] )YouTube(?: [-–—]|$)`, Nome: "YouTube", Tipo: "assistindo", Icone: icon8 + "color/512/youtube-play.png", Detalhes: "Vendo vídeos"},
+	web("twitch", "Twitch", icon8+"color/512/twitch.png", "Vendo lives"),
+	{Exe: navegadores, Regex: `(?:^|[-–—] )Netflix(?: [-–—]|$)`, Nome: "Netflix", Tipo: "assistindo", Icone: icon8 + "color/512/netflix.png", Detalhes: "Vendo algo na Netflix"},
+	{Exe: navegadores, Regex: `- Stack Overflow|^Stack Overflow`, Nome: "Stack Overflow", Icone: icon8 + "color/512/stackoverflow.png", Detalhes: "Procurando respostas no Stack Overflow"},
+	{Exe: navegadores, Regex: `[|] MDN|MDN Web Docs`, Nome: "MDN", Icone: "https://github.com/mdn.png", Detalhes: "Lendo a documentação do MDN"},
+	{Exe: "warp", Nome: "Warp", Icone: "https://github.com/warpdotdev.png", Detalhes: "Rodando comandos no {nome}"},
 	{Exe: "openbot", Nome: "OpenBot", Icone: "https://raw.githubusercontent.com/joaovitormarquesdev/discord-tracker/main/docs/icones/openbot.png", Detalhes: "Trabalhando com agentes de IA"}, // hospedado no próprio repositório
 	// Localhost: o título é o da própria página (ou "localhost:3000" quando ela não tem título).
 	{Exe: navegadores, Regex: `localhost|127\.0\.0\.1`, Nome: "Localhost", Icone: icon8 + "color/512/internet.png", Detalhes: "Testando o projeto no navegador"},
@@ -259,6 +269,7 @@ func montar(regras []regra, exe, titulo, apenas string) (a activity, ok bool) {
 			State:      expandir(r.Estado, r.Nome, v),
 			LargeImage: r.Icone,
 			LargeText:  r.Nome,
+			Tipo:       tipoDe(r.Tipo),
 		}
 		if a.Details == "" {
 			a.Details = "Usando " + r.Nome
@@ -309,4 +320,17 @@ func doApp(regras []regra, nome string, lista []janela) (activity, bool) {
 		}
 	}
 	return activity{}, false
+}
+
+// tipoDe converte o nome do tipo de atividade no número do Discord (0 = jogando).
+func tipoDe(s string) int {
+	switch strings.ToLower(s) {
+	case "ouvindo":
+		return 2
+	case "assistindo":
+		return 3
+	case "competindo":
+		return 5
+	}
+	return 0
 }

@@ -4,12 +4,14 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type config struct {
-	ClientID      string `json:"client_id"`
-	ExibirNaLista string `json:"exibir_na_lista"` // lista de membros mostra: "detalhes" (padrão), "estado" ou "nome"
-	SemBotoes     bool   `json:"sem_botoes"`      // true = não envia o botão com link
+	ClientID      string   `json:"client_id"`
+	ExibirNaLista string   `json:"exibir_na_lista"` // lista de membros mostra: "detalhes" (padrão), "estado" ou "nome"
+	SemBotoes     bool     `json:"sem_botoes"`      // true = não envia o botão com link
+	Desativados   []string `json:"desativados"`     // nomes de apps que nunca aparecem, ex.: ["YouTube", "Netflix"]
 	Pausa         struct {
 		Das string `json:"das"` // "23:00"
 		Ate string `json:"ate"` // "07:00"
@@ -48,4 +50,22 @@ func carregar() (cfg config, regras []regra, err error) {
 		}
 	}
 	return
+}
+
+// modeloConfig é o arquivo criado na primeira execução.
+const modeloConfig = `{
+  "client_id": "",
+  "desativados": [],
+  "regras": []
+}
+`
+
+// desativado diz se o app está na lista "desativados" da config.
+func (c config) desativado(nome string) bool {
+	for _, d := range c.Desativados {
+		if strings.EqualFold(d, nome) {
+			return true
+		}
+	}
+	return false
 }

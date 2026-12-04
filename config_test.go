@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -92,5 +93,24 @@ func TestIconeEhIcoValido(t *testing.T) {
 	b := icone()
 	if len(b) < 100 || b[2] != 1 || b[4] != 1 { // ICONDIR: tipo 1, 1 imagem
 		t.Errorf("ICO inválido (%d bytes)", len(b))
+	}
+}
+
+func TestAppsDesativados(t *testing.T) {
+	d := pastaTemp(t)
+	os.WriteFile(filepath.Join(d, "config.json"), []byte(`{"client_id":"1","desativados":["youtube","Netflix"]}`), 0o644)
+	cfg, _, _ := carregar()
+	if !cfg.desativado("YouTube") || !cfg.desativado("netflix") || cfg.desativado("VS Code") {
+		t.Errorf("desativados: %v", cfg.Desativados)
+	}
+}
+
+func TestModeloDaPrimeiraExecucaoEhJSONValido(t *testing.T) {
+	pastaTemp(t)
+	carregar()
+	b, _ := os.ReadFile(caminhoConfig())
+	var cfg config
+	if err := json.Unmarshal(b, &cfg); err != nil {
+		t.Fatalf("modelo inválido: %v\n%s", err, b)
 	}
 }
