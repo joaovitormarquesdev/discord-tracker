@@ -51,6 +51,12 @@ Quando você volta a um app, o tempo dele continua de onde parou (zera após 30 
 | Figma, Notion, Vercel, Supabase, GitLab, Jira, Stack Overflow, MDN | Desenhando interfaces, Cuidando de deploys, Procurando respostas... | programa ou título da aba |
 | YouTube, Twitch, Netflix, Spotify | **Assistindo** YouTube · Vendo vídeos (o título do vídeo/música nunca é enviado) | título da aba ou programa |
 | Obsidian, OpenBot | Organizando notas, Trabalhando com agentes de IA | programa |
+| Photoshop, Premiere Pro, After Effects, DaVinci Resolve, Blender, OBS Studio | Editando imagens, Editando vídeo, Criando em 3D, Gravando ou transmitindo... | programa |
+| Slack, Teams, Zoom, Google Meet | Conversando no Slack, Em reunião no Zoom... (o nome da reunião nunca é enviado) | programa; Meet pela aba do navegador |
+| Prime Video, Disney+, Crunchyroll | **Assistindo**: Vendo algo no Prime Video... (o título do filme nunca é enviado) | título da aba |
+| X, LinkedIn | Vendo o X, No LinkedIn | título da aba |
+| Gemini, Perplexity, DeepSeek | Conversando com o Gemini, Pesquisando no Perplexity... | título da aba |
+| Eclipse, PhpStorm, Google Colab, Replit, CodePen | Programando no Eclipse, Rodando notebooks no Colab... | programa ou título da aba |
 | CMD, PowerShell, Git Bash, Warp, Windows Terminal | Rodando comandos no *terminal* | programa |
 
 O cartão pode dizer **Jogando**, **Assistindo**, **Ouvindo** ou **Competindo** (campo `tipo` da regra); o texto livre do Discord não dá para mudar. No GitHub também aparece um **botão clicável** no perfil (para outras pessoas; o Discord não mostra o botão no seu próprio perfil): Ver PR, Ver issue, Ver repositório ou Ver perfil.
@@ -88,6 +94,9 @@ Suas regras valem antes das padrão. Campos de uma regra: `exe` (programas, min�
 ```powershell
 go vet ./...
 go test -cover ./...
+# opcional: confere na internet se todo ícone existe, e roda o fuzz por 30 s
+DT_TEST_REDE=1 go test -run TestIconesExistem ./...
+go test -run xxx -fuzz FuzzMontar -fuzztime 30s ./...
 ```
 A lógica de decisão (`motor.go`), o cliente do Discord (`ipc.go`, testado com um Discord de mentira), as regras e a config têm testes; o GitHub Actions roda tudo a cada push. Só roda uma cópia do programa por vez.
 

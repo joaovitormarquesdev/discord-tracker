@@ -222,3 +222,37 @@ func containsTexto(act map[string]any, s string) bool {
 	b, _ := json.Marshal(act)
 	return strings.Contains(string(b), s)
 }
+
+func TestAppsNovosDaV012(t *testing.T) {
+	_, rs, _ := carregarPadrao()
+	casos := []struct{ exe, titulo, nome string }{
+		{"photoshop", "x.psd @ 50%", "Photoshop"}, {"adobe premiere pro", "Projeto", "Premiere Pro"},
+		{"afterfx", "Comp 1", "After Effects"}, {"resolve", "DaVinci Resolve", "DaVinci Resolve"},
+		{"blender", "Blender* [C:\a.blend]", "Blender"}, {"obs64", "OBS 30.0", "OBS Studio"},
+		{"slack", "geral - Slack", "Slack"}, {"ms-teams", "Chat | Microsoft Teams", "Teams"}, {"zoom", "Zoom Meeting", "Zoom"},
+		{"chrome", "Meet - abc-defg-hij", "Google Meet"},
+		{"chrome", "Filme X | Prime Video", "Prime Video"}, {"firefox", "Disney+ | Filme", "Disney+"},
+		{"msedge", "Assistir Anime - Crunchyroll", "Crunchyroll"},
+		{"chrome", "Home / X", "X"}, {"chrome", "(3) Home / X", "X"}, {"chrome", "Ana on X: “oi” / X", "X"},
+		{"chrome", "Feed | LinkedIn", "LinkedIn"}, {"chrome", "(2) Feed | LinkedIn", "LinkedIn"},
+		{"chrome", "Google Gemini", "Gemini"}, {"chrome", "Receitas - Perplexity", "Perplexity"}, {"chrome", "DeepSeek", "DeepSeek"},
+		{"eclipse", "workspace - Eclipse IDE", "Eclipse"}, {"phpstorm64", "site – index.php", "PhpStorm"},
+		{"chrome", "aula.ipynb - Colab", "Google Colab"}, {"chrome", "meu app - Replit", "Replit"}, {"chrome", "Pen on CodePen", "CodePen"},
+	}
+	for _, c := range casos {
+		if a, ok := montar(rs, c.exe, c.titulo, ""); !ok || a.Name != c.nome {
+			t.Errorf("%s | %q: veio %q (ok=%v), esperado %q", c.exe, c.titulo, a.Name, ok, c.nome)
+		}
+	}
+	// não pode confundir: título comum com X ou LinkedIn no meio, e navegador sem relação
+	for _, tt := range []string{"Como usar o X do Excel - Google", "Receita de bolo", "LinkedIn Learning notes.txt"} {
+		if a, ok := montar(rs, "chrome", tt, ""); ok && (a.Name == "X" || a.Name == "LinkedIn") {
+			t.Errorf("%q casou errado com %q", tt, a.Name)
+		}
+	}
+	// o título da reunião ou do filme nunca vai para o Discord
+	a, _ := montar(rs, "chrome", "Filme Secreto | Prime Video", "")
+	if strings.Contains(a.Details+a.State, "Secreto") {
+		t.Errorf("título vazou: %+v", a)
+	}
+}
