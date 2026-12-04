@@ -59,7 +59,7 @@ var padrao = []regra{
 	{Regex: `^GitHub - `, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo repositório", Estado: "{projeto}", Projeto: `GitHub - ([\w.-]+/[\w.-]+)`},
 	{Exe: "githubdesktop", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub Desktop"},
 	{Titulo: "github", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub", Estado: "{projeto}", Projeto: `([\w.-]+/[\w.-]+)`},
-	{Exe: "openbot", Nome: "OpenBot"},
+	{Exe: "openbot", Nome: "OpenBot", Icone: "openbot"}, // "openbot" = chave do asset enviado no Portal (Rich Presence > Recursos de arte)
 	{Exe: terminais, Nome: "Terminal", Icone: icoTerminal, Detalhes: "No terminal"},
 }
 

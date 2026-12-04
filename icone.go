@@ -2,38 +2,45 @@ package main
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/binary"
 	"image"
-	"image/color"
 	"image/png"
 )
 
-// icone gera o ícone da bandeja (ICO com um PNG 32x32 dentro): alvo roxo com ponto verde.
+//go:embed docs/logo.png
+var logoPNG []byte
+
+// icone devolve o ícone da bandeja: o logo reduzido para 64x64, dentro de um ICO.
 func icone() []byte {
-	const n = 32
-	img := image.NewRGBA(image.Rect(0, 0, n, n))
-	roxo, branco, verde := color.RGBA{88, 101, 242, 255}, color.RGBA{255, 255, 255, 255}, color.RGBA{67, 181, 129, 255}
+	const n = 64
+	src, err := png.Decode(bytes.NewReader(logoPNG))
+	if err != nil {
+		return nil
+	}
+	sb := src.Bounds()
+	passo := sb.Dx() / n
+	dst := image.NewRGBA(image.Rect(0, 0, n, n))
 	for y := 0; y < n; y++ {
-		for x := 0; x < n; x++ {
-			dx, dy := float64(x)-15.5, float64(y)-15.5
-			d := dx*dx + dy*dy
-			switch {
-			case d <= 16: // ponto
-				img.Set(x, y, verde)
-			case d >= 49 && d <= 81, d >= 144 && d <= 196: // anéis
-				img.Set(x, y, branco)
-			case d <= 256:
-				img.Set(x, y, roxo)
+		for x := 0; x < n; x++ { // média de cada bloco passo x passo
+			var r, g, b, a, c uint32
+			for j := 0; j < passo; j++ {
+				for i := 0; i < passo; i++ {
+					pr, pg, pb, pa := src.At(sb.Min.X+x*passo+i, sb.Min.Y+y*passo+j).RGBA()
+					r, g, b, a, c = r+pr, g+pg, b+pb, a+pa, c+1
+				}
 			}
+			o := dst.PixOffset(x, y)
+			dst.Pix[o], dst.Pix[o+1], dst.Pix[o+2], dst.Pix[o+3] = byte(r/c>>8), byte(g/c>>8), byte(b/c>>8), byte(a/c>>8)
 		}
 	}
 	var p bytes.Buffer
-	png.Encode(&p, img)
+	png.Encode(&p, dst)
 	var b bytes.Buffer
-	binary.Write(&b, binary.LittleEndian, []uint16{0, 1, 1})             // ICONDIR
-	b.Write([]byte{n, n, 0, 0})                                          // largura, altura, cores, reservado
-	binary.Write(&b, binary.LittleEndian, []uint16{1, 32})               // planos, bits
-	binary.Write(&b, binary.LittleEndian, []uint32{uint32(p.Len()), 22}) // tamanho, offset
+	binary.Write(&b, binary.LittleEndian, []uint16{0, 1, 1}) // ICONDIR
+	b.Write([]byte{n, n, 0, 0})                              // largura, altura, cores, reservado
+	binary.Write(&b, binary.LittleEndian, []uint16{1, 32})   // planos, bits
+	binary.Write(&b, binary.LittleEndian, []uint32{uint32(p.Len()), 22})
 	b.Write(p.Bytes())
 	return b.Bytes()
 }
