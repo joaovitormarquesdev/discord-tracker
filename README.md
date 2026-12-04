@@ -1,12 +1,13 @@
 <p align="center"><img src="docs/logo.svg" width="72" alt="Discord Tracker"></p>
 <h1 align="center">Discord Tracker</h1>
 <p align="center"><b>Mostre no Discord o que você está fazendo, como o Rich Presence.</b><br>
-Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você troca de ferramenta.</p>
+Um programa pequeno, na bandeja do Windows (e do Linux), que atualiza seu status quando você troca de ferramenta.</p>
 <p align="center"><a href="#início-rápido">Início rápido</a> · <a href="#o-que-aparece">O que aparece</a> · <a href="#configuração">Configuração</a> · <a href="#privacidade">Privacidade</a></p>
 <p align="center">
 <a href="https://github.com/joaovitormarquesdev/discord-tracker/releases/latest"><img alt="Baixar" src="https://img.shields.io/github/v/release/joaovitormarquesdev/discord-tracker?label=baixar&color=5865F2"></a>
 <img alt="Go" src="https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white">
 <img alt="Windows" src="https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white">
+<img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black">
 <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-5865F2">
 </p>
 
@@ -15,7 +16,7 @@ Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você
 Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e mostra, por exemplo, **"Escrevendo TypeScript · no projeto meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~15 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC.
 
 ## Início rápido
-Você precisa de: Windows 10/11 e o Discord desktop aberto.
+Você precisa de: Windows 10/11 (ou [Linux](#linux)) e o Discord desktop aberto.
 
 1. **Baixe** o `discord-tracker.exe` na [página de releases](https://github.com/joaovitormarquesdev/discord-tracker/releases/latest) e coloque numa pasta sua (por exemplo `C:\Users\você\discord-tracker`).
 2. **Rode** o `discord-tracker.exe`. Na primeira vez ele mostra um guia e abre o [Discord Developer Portal](https://discord.com/developers/applications) no navegador.
@@ -32,11 +33,21 @@ go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .
 ```
 
 ### Menu da bandeja
-Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Status manual** (um texto fixo, como "Estudando" ou "Em reunião", no lugar do automático; também aceita o texto copiado) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · **Adicionar app em foco...** · Abrir configuração · Sair.
+Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Status manual** (um texto fixo, como "Estudando" ou "Em reunião", no lugar do automático; também aceita o texto copiado) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows (no Linux, "com o sistema") · **Adicionar app em foco...** · Abrir configuração · Sair.
 
 **Adicionar app em foco...**: clique, troque para o programa que quer mostrar e espere 5 s; o Discord Tracker pega essa janela e cria a regra ("Usando *nome*") na configuração, sem editar JSON. O app novo aparece nos menus na próxima vez que o programa abrir. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
 
 Quando você volta a um app, o tempo dele continua de onde parou (zera após 30 min fora), e o status só troca depois de 10 s com o novo app em foco.
+
+
+## Linux
+O mesmo programa roda no Linux (X11, bandeja por StatusNotifierItem). Compile com `CGO_ENABLED=0 go build -ldflags "-s -w" -o discord-tracker .` e rode `./discord-tracker`; o passo a passo do setup é o mesmo do Windows, com estas diferenças:
+- **Janela em foco:** precisa de X11 ou XWayland. Num Wayland puro (GNOME, KDE) só aparecem apps que rodam via XWayland (VS Code, Chrome e Electron em geral, com `--ozone-platform=x11` se preciso); janelas nativas do Wayland não são vistas.
+- **Bandeja:** no GNOME instale a extensão *AppIndicator and KStatusNotifierItem Support*. KDE, XFCE, Cinnamon e MATE funcionam de fábrica.
+- **Avisos e perguntas** usam `zenity` ou `kdialog`; **Colar Application ID** e **Usar o texto copiado** precisam de `xclip`, `xsel` ou `wl-paste`; o portal e a configuração abrem com `xdg-open`.
+- **Iniciar com o sistema** cria `~/.config/autostart/discord-tracker.desktop`.
+- Discord normal, Flatpak e Snap são encontrados sozinhos. A config fica em `~/.config/discord-tracker/`.
+- Os testes rodam no Linux a cada push (com um servidor X virtual), mas a bandeja só foi verificada na compilação: se algo falhar na sua distro, abra uma issue com a distro e o ambiente gráfico.
 
 ## O que aparece
 | Ferramenta | Status (exemplos) | Como é reconhecida |
