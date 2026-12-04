@@ -15,33 +15,56 @@ var (
 
 	pGetForegroundWindow = user32.NewProc("GetForegroundWindow")
 	pGetWindowThreadPID  = user32.NewProc("GetWindowThreadProcessId")
+	pGetWindowTextW      = user32.NewProc("GetWindowTextW")
+	pEnumWindows         = user32.NewProc("EnumWindows")
+	pIsWindowVisible     = user32.NewProc("IsWindowVisible")
 	pOpenProcess         = kernel32.NewProc("OpenProcess")
 	pCloseHandle         = kernel32.NewProc("CloseHandle")
 	pQueryImageName      = kernel32.NewProc("QueryFullProcessImageNameW")
-	pGetWindowTextW      = user32.NewProc("GetWindowTextW")
 )
 
-// janelaAtiva devolve o programa em foco (sem .exe, ex.: "Code") e o título da janela.
+type janela struct{ exe, titulo string }
+
+// infoJanela devolve o programa (sem .exe, ex.: "Code") e o título da janela.
+func infoJanela(hwnd uintptr) janela {
+	tb := make([]uint16, 512)
+	pGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&tb[0])), uintptr(len(tb)))
+	var pid uint32
+	pGetWindowThreadPID.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
+	h, _, _ := pOpenProcess.Call(0x1000, 0, uintptr(pid)) // PROCESS_QUERY_LIMITED_INFORMATION
+	if h == 0 {
+		return janela{}
+	}
+	defer pCloseHandle.Call(h)
+	buf := make([]uint16, 1024)
+	n := uint32(len(buf))
+	if r, _, _ := pQueryImageName.Call(h, 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n))); r == 0 {
+		return janela{}
+	}
+	base := filepath.Base(syscall.UTF16ToString(buf[:n]))
+	return janela{strings.TrimSuffix(base, filepath.Ext(base)), syscall.UTF16ToString(tb)}
+}
+
 func janelaAtiva() (exe, titulo string) {
 	hwnd, _, _ := pGetForegroundWindow.Call()
 	if hwnd == 0 {
 		return "", ""
 	}
-	var pid uint32
-	pGetWindowThreadPID.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
-	h, _, _ := pOpenProcess.Call(0x1000, 0, uintptr(pid)) // PROCESS_QUERY_LIMITED_INFORMATION
-	if h == 0 {
-		return "", ""
-	}
-	defer pCloseHandle.Call(h)
-	buf := make([]uint16, 1024)
-	n := uint32(len(buf))
-	r, _, _ := pQueryImageName.Call(h, 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n)))
-	if r == 0 {
-		return "", ""
-	}
-	base := filepath.Base(syscall.UTF16ToString(buf[:n]))
-	tb := make([]uint16, 512)
-	pGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&tb[0])), uintptr(len(tb)))
-	return strings.TrimSuffix(base, filepath.Ext(base)), syscall.UTF16ToString(tb)
+	j := infoJanela(hwnd)
+	return j.exe, j.titulo
+}
+
+// janelas lista as janelas visíveis com título, da frente para trás (a em foco vem primeiro).
+func janelas() []janela {
+	var lista []janela
+	cb := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
+		if v, _, _ := pIsWindowVisible.Call(hwnd); v != 0 {
+			if j := infoJanela(hwnd); j.exe != "" && j.titulo != "" {
+				lista = append(lista, j)
+			}
+		}
+		return 1
+	})
+	pEnumWindows.Call(cb, 0)
+	return lista
 }

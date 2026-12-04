@@ -1,0 +1,40 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+)
+
+type config struct {
+	ClientID string  `json:"client_id"`
+	Regras   []regra `json:"regras"` // suas regras vêm antes das padrão
+}
+
+func caminhoConfig() string {
+	dir, _ := os.UserConfigDir()
+	return filepath.Join(dir, "discord-tracker", "config.json")
+}
+
+// carregar lê a config (cria uma vazia na primeira vez) e junta suas regras com as padrão.
+func carregar() (cfg config, regras []regra, err error) {
+	p := caminhoConfig()
+	b, e := os.ReadFile(p)
+	if os.IsNotExist(e) {
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte("{\n  \"client_id\": \"\",\n  \"regras\": []\n}\n"), 0o644)
+	} else if e != nil {
+		err = e
+	} else if e := json.Unmarshal(b, &cfg); e != nil {
+		err = e
+	}
+	if v := os.Getenv("DISCORD_TRACKER_CLIENT_ID"); v != "" {
+		cfg.ClientID = v
+	}
+	for _, r := range append(cfg.Regras, padrao...) {
+		if r.preparar() {
+			regras = append(regras, r)
+		}
+	}
+	return
+}
