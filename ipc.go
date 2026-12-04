@@ -9,9 +9,18 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
+	"unicode/utf8"
 )
 
-// activity é o que aparece no perfil. Textos vazios (ou com menos de 2 letras) são omitidos:
+var prazoDiscord = 5 * time.Second // se o Discord não responder em tanto tempo, a conexão é derrubada
+
+const (
+	maxQuadro = 1 << 20 // tamanho máximo aceito de uma mensagem do Discord
+	maxTexto  = 128     // limite do Discord para cada linha de texto
+)
+
+// activity é o que aparece no perfil. Textos vazios (ou com menos de 2 caracteres) são omitidos:
 // o Discord recusa a atividade inteira se algum tiver menos de 2 caracteres.
 type activity struct {
 	Name                  string // título do status ("Jogando <Name>"); vazio = nome do app no Portal
@@ -31,15 +40,32 @@ type ipc struct {
 
 func (c *ipc) close() { c.rw.Close() }
 
+// comPrazo roda f; se passar de prazoDiscord, fecha a conexão (o que destrava f) e devolve erro.
+func (c *ipc) comPrazo(f func() error) error {
+	feito := make(chan error, 1)
+	go func() { feito <- f() }()
+	select {
+	case err := <-feito:
+		return err
+	case <-time.After(prazoDiscord):
+		c.rw.Close()
+		return errors.New("Discord não respondeu")
+	}
+}
+
 func (c *ipc) escrever(op uint32, v any) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
+	return c.escreverBytes(op, b)
+}
+
+func (c *ipc) escreverBytes(op uint32, b []byte) error {
 	buf := make([]byte, 8, 8+len(b))
 	binary.LittleEndian.PutUint32(buf, op)
 	binary.LittleEndian.PutUint32(buf[4:], uint32(len(b)))
-	_, err = c.rw.Write(append(buf, b...))
+	_, err := c.rw.Write(append(buf, b...))
 	return err
 }
 
@@ -49,7 +75,11 @@ func (c *ipc) ler() (op uint32, corpo []byte, err error) {
 		return
 	}
 	op = binary.LittleEndian.Uint32(h)
-	corpo = make([]byte, binary.LittleEndian.Uint32(h[4:]))
+	n := binary.LittleEndian.Uint32(h[4:])
+	if n > maxQuadro {
+		return 0, nil, fmt.Errorf("mensagem grande demais do Discord (%d bytes)", n)
+	}
+	corpo = make([]byte, n)
 	_, err = io.ReadFull(c.rw, corpo)
 	return
 }
@@ -60,83 +90,114 @@ func conectar(clientID string) (*ipc, error) {
 	if err != nil {
 		return nil, errors.New("Discord fechado?")
 	}
+	return conectarEm(rw, clientID)
+}
+
+func conectarEm(rw io.ReadWriteCloser, clientID string) (*ipc, error) {
 	c := &ipc{rw: rw}
-	if err := c.escrever(0, map[string]any{"v": 1, "client_id": clientID}); err != nil {
-		c.close()
-		return nil, err
-	}
-	if _, _, err := c.ler(); err != nil { // READY
+	err := c.comPrazo(func() error {
+		if err := c.escrever(0, map[string]any{"v": 1, "client_id": clientID}); err != nil {
+			return err
+		}
+		_, _, err := c.ler() // READY
+		return err
+	})
+	if err != nil {
 		c.close()
 		return nil, err
 	}
 	return c, nil
 }
 
+// texto limita a maxTexto caracteres e devolve "" se sobrar menos de 2 (o Discord recusa).
+func texto(s string) string {
+	s = strings.TrimSpace(s)
+	if utf8.RuneCountInString(s) > maxTexto {
+		s = string([]rune(s)[:maxTexto-1]) + "…"
+	}
+	if utf8.RuneCountInString(s) < 2 {
+		return ""
+	}
+	return s
+}
+
+// montarAtividade monta o JSON de SET_ACTIVITY (separado de definir para poder ser testado).
+func montarAtividade(a *activity) map[string]any {
+	act := map[string]any{}
+	if t := texto(a.Name); t != "" {
+		act["name"] = t
+	}
+	if t := texto(a.Details); t != "" {
+		act["details"] = t
+	}
+	if t := texto(a.State); t != "" {
+		act["state"] = t
+	}
+	assets := map[string]any{}
+	if a.LargeImage != "" {
+		assets["large_image"] = a.LargeImage
+		if t := texto(a.LargeText); t != "" {
+			assets["large_text"] = t
+		}
+	}
+	if a.SmallImage != "" {
+		assets["small_image"] = a.SmallImage
+		if t := texto(a.SmallText); t != "" {
+			assets["small_text"] = t
+		}
+	}
+	if len(assets) > 0 {
+		act["assets"] = assets
+	}
+	if b := texto(a.Botao); b != "" && strings.HasPrefix(a.Link, "https://") && len(a.Link) <= 512 {
+		if len([]rune(b)) > 32 {
+			b = string([]rune(b)[:32])
+		}
+		act["buttons"] = []map[string]string{{"label": b, "url": a.Link}}
+	}
+	if a.Exibir > 0 {
+		act["status_display_type"] = a.Exibir
+	}
+	if a.Start > 0 {
+		act["timestamps"] = map[string]any{"start": a.Start}
+	}
+	return act
+}
+
 // definir envia a atividade; a == nil apaga o status.
 func (c *ipc) definir(a *activity) error {
 	args := map[string]any{"pid": os.Getpid()}
 	if a != nil {
-		act := map[string]any{}
-		if len(a.Name) >= 2 {
-			act["name"] = a.Name
-		}
-		if len(a.Details) >= 2 {
-			act["details"] = a.Details
-		}
-		if len(a.State) >= 2 {
-			act["state"] = a.State
-		}
-		assets := map[string]any{}
-		if a.LargeImage != "" {
-			assets["large_image"] = a.LargeImage
-			if len(a.LargeText) >= 2 {
-				assets["large_text"] = a.LargeText
-			}
-		}
-		if a.SmallImage != "" {
-			assets["small_image"] = a.SmallImage
-			if len(a.SmallText) >= 2 {
-				assets["small_text"] = a.SmallText
-			}
-		}
-		if len(assets) > 0 {
-			act["assets"] = assets
-		}
-		if a.Botao != "" && len(a.Botao) >= 2 && strings.HasPrefix(a.Link, "https://") {
-			act["buttons"] = []map[string]string{{"label": a.Botao, "url": a.Link}}
-		}
-		if a.Exibir > 0 {
-			act["status_display_type"] = a.Exibir
-		}
-		if a.Start > 0 {
-			act["timestamps"] = map[string]any{"start": a.Start}
-		}
-		args["activity"] = act
+		args["activity"] = montarAtividade(a)
 	}
 	c.nonce++
 	n := strconv.Itoa(c.nonce)
-	if err := c.escrever(1, map[string]any{"cmd": "SET_ACTIVITY", "args": args, "nonce": n}); err != nil {
-		return err
-	}
-	for {
-		op, corpo, err := c.ler()
-		if err != nil {
+	return c.comPrazo(func() error {
+		if err := c.escrever(1, map[string]any{"cmd": "SET_ACTIVITY", "args": args, "nonce": n}); err != nil {
 			return err
 		}
-		if op == 3 { // ping: responde com pong
-			c.rw.Write(append(append([]byte{4, 0, 0, 0}, byte(len(corpo)), 0, 0, 0), corpo...))
-			continue
+		for {
+			op, corpo, err := c.ler()
+			if err != nil {
+				return err
+			}
+			if op == 3 { // ping: responde com pong (mesmo conteúdo)
+				if err := c.escreverBytes(4, corpo); err != nil {
+					return err
+				}
+				continue
+			}
+			var r struct {
+				Evt  string `json:"evt"`
+				Data struct {
+					Message string `json:"message"`
+				} `json:"data"`
+			}
+			json.Unmarshal(corpo, &r)
+			if r.Evt == "ERROR" {
+				return fmt.Errorf("Discord recusou: %s", r.Data.Message)
+			}
+			return nil
 		}
-		var r struct {
-			Evt  string `json:"evt"`
-			Data struct {
-				Message string `json:"message"`
-			} `json:"data"`
-		}
-		json.Unmarshal(corpo, &r)
-		if r.Evt == "ERROR" {
-			return fmt.Errorf("Discord recusou: %s", r.Data.Message)
-		}
-		return nil
-	}
+	})
 }

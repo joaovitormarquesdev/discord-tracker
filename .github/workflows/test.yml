@@ -1,0 +1,13 @@
+name: testes
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .

@@ -19,8 +19,12 @@ type config struct {
 }
 
 func caminhoConfig() string {
-	dir, _ := os.UserConfigDir()
-	return filepath.Join(dir, "discord-tracker", "config.json")
+	dir := os.Getenv("DISCORD_TRACKER_DIR") // permite apontar a pasta (usado nos testes)
+	if dir == "" {
+		dir, _ = os.UserConfigDir()
+		dir = filepath.Join(dir, "discord-tracker")
+	}
+	return filepath.Join(dir, "config.json")
 }
 
 // carregar lê a config (cria uma vazia na primeira vez) e junta suas regras com as padrão.

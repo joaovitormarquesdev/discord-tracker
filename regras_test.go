@@ -149,3 +149,24 @@ func TestNovos(t *testing.T) {
 		}
 	}
 }
+
+// Títulos estranhos nunca devem derrubar o programa nem gerar textos que o Discord recusa.
+func TestTitulosEstranhos(t *testing.T) {
+	_, regras, _ := carregarPadrao()
+	titulos := []string{"", " ", "—", "\x00\xff", "((((", "a/b:", "· · · GitHub", "(X)", "a (B)", "go test",
+		string(make([]byte, 5000)), "日本語のタイトル — Zen Browser", "x/y@abcdef · GitHub", "🔥 app.go - p - Visual Studio Code"}
+	for _, exe := range []string{"", "zen", "Code", "cmd", "OpenBot", "chrome"} {
+		for _, ti := range titulos {
+			a, ok := montar(regras, exe, ti, "")
+			if !ok {
+				continue
+			}
+			if a.Details == "" {
+				t.Errorf("%q/%q: Details vazio", exe, ti)
+			}
+			if act := montarAtividade(&a); act["details"] == nil {
+				t.Errorf("%q/%q: o Discord receberia atividade sem details", exe, ti)
+			}
+		}
+	}
+}

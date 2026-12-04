@@ -65,8 +65,10 @@ Opções gerais: `"exibir_na_lista"` (`"detalhes"` padrão, `"estado"` ou `"nome
 
 ## Desenvolvimento
 ```powershell
-go test ./...
+go vet ./...
+go test -cover ./...
 ```
+A lógica de decisão (`motor.go`), o cliente do Discord (`ipc.go`, testado com um Discord de mentira), as regras e a config têm testes; o GitHub Actions roda tudo a cada push. Só roda uma cópia do programa por vez.
 
 ## Licença
 [MIT](LICENSE)
