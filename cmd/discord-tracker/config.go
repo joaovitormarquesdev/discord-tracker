@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type config struct {
@@ -40,16 +41,21 @@ func criarConfig() {
 }
 
 // gravarAtomico escreve num arquivo temporário e renomeia: quem lê ao mesmo tempo nunca vê o arquivo pela metade.
+// No Windows o rename falha enquanto outro programa (editor, antivírus) segura o arquivo: tenta de novo e,
+// se continuar preso, grava direto para não perder a escolha.
 func gravarAtomico(p string, b []byte) error {
 	tmp := p + ".tmp"
 	if err := os.WriteFile(tmp, b, 0o644); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, p); err != nil {
-		os.Remove(tmp)
-		return err
+	for i := 0; i < 3; i++ {
+		if os.Rename(tmp, p) == nil {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
-	return nil
+	os.Remove(tmp)
+	return os.WriteFile(p, b, 0o644)
 }
 
 // carregar lê a config (sem criar nada) e junta suas regras com as padrão.

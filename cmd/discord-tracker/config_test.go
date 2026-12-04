@@ -148,3 +148,19 @@ func TestModeloDaPrimeiraExecucaoEhJSONValido(t *testing.T) {
 		t.Fatalf("modelo inválido: %v\n%s", err, b)
 	}
 }
+
+func TestGravarAtomicoComArquivoPreso(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "x.json")
+	os.WriteFile(p, []byte("velho"), 0o644)
+	f, err := os.Open(p) // outro programa com o arquivo aberto: no Windows o rename falha
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := gravarAtomico(p, []byte("novo")); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(p); string(b) != "novo" {
+		t.Errorf("a escolha se perdeu: %q", b)
+	}
+}

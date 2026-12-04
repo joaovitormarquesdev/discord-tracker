@@ -63,7 +63,9 @@ func abrir(alvo string) {
 	if err != nil {
 		return
 	}
-	pShellExecuteW.Call(0, uintptr(unsafe.Pointer(op)), uintptr(unsafe.Pointer(a)), 0, 0, 1) // SW_SHOWNORMAL
+	if r, _, _ := pShellExecuteW.Call(0, uintptr(unsafe.Pointer(op)), uintptr(unsafe.Pointer(a)), 0, 0, 1); r <= 32 { // SW_SHOWNORMAL; <= 32 é erro
+		caixa("Discord Tracker", "Não consegui abrir:\n"+alvo+"\n\nAbra pelo Explorador de Arquivos ou pelo navegador.")
+	}
 }
 
 // confirmar mostra uma pergunta Sim/Não do Windows.

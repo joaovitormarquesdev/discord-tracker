@@ -53,6 +53,7 @@ func (m *motor) parar(agora time.Time) bool {
 	tinha := m.enviado != ""
 	m.cron.sair(agora)
 	m.enviado, m.foraDesde, m.candidato = "", time.Time{}, ""
+	m.urgente = false // o pedido do menu já foi atendido (status apagado); evita acordar a cada 2 s durante a pausa
 	return tinha
 }
 
