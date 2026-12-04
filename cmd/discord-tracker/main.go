@@ -90,10 +90,15 @@ func rodar(cfg config, regras []regra, u *ui) {
 				if novo.ClientID != cfg.ClientID {
 					soltar()
 				}
-				cfg, regras, errCfg = novo, rs, nil
+				if errCfg != nil { // estava quebrada: tira o aviso já, sem esperar o próximo status
+					errCfg = nil
+					st("Config corrigida")
+				}
+				cfg, regras = novo, rs
 				u.definirPerfis(novo.Perfis)
 			} else {
 				errCfg = err
+				st("") // mostra o aviso na hora (st troca pelo erro)
 			}
 		}
 		agora := time.Now()
