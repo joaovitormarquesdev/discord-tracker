@@ -12,6 +12,7 @@ type config struct {
 	ClientID      string   `json:"client_id"`
 	ExibirNaLista string   `json:"exibir_na_lista"` // lista de membros mostra: "detalhes" (padrão), "estado" ou "nome"
 	SemBotoes     bool     `json:"sem_botoes"`      // true = não envia o botão com link
+	SemAtualizar  bool     `json:"sem_atualizar"`   // true = não procura versão nova no GitHub sozinho (o menu continua funcionando)
 	Desativados   []string `json:"desativados"`     // nomes de apps que nunca aparecem, ex.: ["YouTube", "Netflix"]
 	StatusManual  []string `json:"status_manual"`   // textos prontos do menu "Status manual", além dos padrão
 	Pausa         struct {

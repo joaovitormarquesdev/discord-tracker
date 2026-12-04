@@ -13,7 +13,7 @@ Um programa pequeno, na bandeja do Windows, que atualiza seu status quando você
 
 <p align="center"><img src="docs/screenshots/perfil.png" width="420" alt="Cartão de atividade no perfil do Discord"><br><sub>Como aparece no perfil: VS Code com o ícone da linguagem no canto (aqui, TypeScript), projeto e tempo.</sub></p>
 
-Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e compartilha, por exemplo, **"Escrevendo TypeScript · no projeto meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~28 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC. **Você decide o que compartilhar**: esconda os apps que quiser, pause quando preferir ou use um status manual.
+Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e compartilha, por exemplo, **"Escrevendo TypeScript · no projeto meu-projeto"** ou **"Revisando PR · dono/repositório"**, com ícone e tempo. Um executável de ~4 MB, ~28 MB de memória, sem telemetria, falando só com o Discord aberto no seu PC (e com o GitHub, para ver se há versão nova). **Você decide o que compartilhar**: esconda os apps que quiser, pause quando preferir ou use um status manual.
 
 ## Início rápido
 Você precisa de: Windows 10/11 e o Discord desktop aberto.
@@ -25,7 +25,7 @@ Você precisa de: Windows 10/11 e o Discord desktop aberto.
 5. Pronto. Ainda no menu da bandeja, marque **Iniciar com o Windows** para ele abrir sozinho.
 6. *(Opcional)* Desative apps que você não quer mostrar: bandeja → **Esconder apps**, ou `"desativados": ["YouTube", "Netflix"]` na configuração.
 
-> **Aviso do Windows:** o `.exe` não é assinado digitalmente, então o SmartScreen pode mostrar "O Windows protegeu o computador". Clique em *Mais informações* → *Executar assim mesmo*. O código é aberto e o programa fala só com o Discord no seu PC; para ter certeza, compare o SHA-256 da release (`certutil -hashfile discord-tracker.exe SHA256`) ou compile você mesmo.
+> **Aviso do Windows:** o `.exe` não é assinado digitalmente, então o SmartScreen pode mostrar "O Windows protegeu o computador". Clique em *Mais informações* → *Executar assim mesmo*. O código é aberto e o programa fala só com o Discord no seu PC e com o GitHub (atualizações); para ter certeza, compare o SHA-256 da release (`certutil -hashfile discord-tracker.exe SHA256`) ou compile você mesmo.
 
 **Compilar do código** (requer [Go](https://go.dev/dl/) 1.27+):
 ```powershell
@@ -33,7 +33,7 @@ go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe ./cmd/discord-tra
 ```
 
 ### Menu da bandeja
-Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Status manual** (um texto fixo, como "Estudando" ou "Em reunião", no lugar do automático; também aceita o texto copiado) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · **Adicionar app em foco...** · Abrir configuração · Sair.
+Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Status manual** (um texto fixo, como "Estudando" ou "Em reunião", no lugar do automático; também aceita o texto copiado) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · **Adicionar app em foco...** · Abrir configuração · **Procurar atualização** · Sair.
 
 **Adicionar app em foco...**: clique, troque para o programa que quer mostrar e espere 5 s; o Discord Tracker pega essa janela e cria a regra ("Usando *nome*") na configuração, sem editar JSON. O app novo aparece nos menus na próxima vez que o programa abrir. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
 
@@ -94,6 +94,7 @@ Opções gerais:
 - `"desativados"`: nomes de apps que nunca aparecem (os mesmos nomes da tabela acima).
 - `"exibir_na_lista"`: `"detalhes"` (padrão), `"estado"` ou `"nome"`, o que aparece na lista de membros.
 - `"sem_botoes": true` desliga o botão com link.
+- `"sem_atualizar": true` desliga a busca automática por versão nova (o menu **Procurar atualização** continua funcionando).
 - `"pausa": {"das": "23:00", "ate": "07:00"}` desliga o status nesse horário.
 - `"status_manual": ["Revisando PRs"]` acrescenta textos à lista do menu **Status manual**.
 - `"perfis": {"Trabalho": ["VS Code", "GitHub"]}` cria perfis para o menu.
@@ -120,6 +121,7 @@ O programa acorda a cada 5 s, olha a janela em foco e só fala com o Discord qua
 - Nunca vão para o Discord: nome de arquivo, título de vídeo ou música, título completo de aba.
 - **Nomes de projeto e repositório vão para o Discord:** no VS Code (e parecidos) aparece o nome da pasta do projeto, e no GitHub o `dono/repositório` aparece no texto do status e no link do botão. Em projeto ou repositório privado, isso expõe o nome dele. `"sem_botoes": true` tira só o botão; para não mostrar nada, coloque o app em **Esconder apps** (ou em `"desativados"`, ex.: `["GitHub"]`).
 - Sem conta, sem token de usuário, sem telemetria. Os ícones são links que o próprio Discord carrega.
+- **Atualização:** ao abrir e a cada 6 h, o programa pergunta ao GitHub qual é a última versão (só isso; nada seu é enviado). Se houver uma nova, ele pergunta antes de baixar, confere o SHA-256 publicado na release e abre de novo sozinho. Desligue com `"sem_atualizar": true`.
 
 ## Desenvolvimento
 ```powershell
