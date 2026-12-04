@@ -18,10 +18,11 @@ Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e
 Você precisa de: Windows 10/11 e o Discord desktop aberto.
 
 1. **Baixe** o `discord-tracker.exe` na [página de releases](https://github.com/joaovitormarquesdev/discord-tracker/releases/latest) e coloque numa pasta sua (por exemplo `C:\Users\você\discord-tracker`).
-2. **Crie um aplicativo no Discord**: abra [discord.com/developers/applications](https://discord.com/developers/applications) → *New Application* → dê o nome que quiser (o programa troca o "Jogando ..." para a ferramenta em uso) → copie o **Application ID**.
-3. **Rode** o `discord-tracker.exe`. Na primeira vez ele abre o arquivo de configuração: cole o ID em `"client_id"` e salve. Não precisa reiniciar.
-4. Pronto: o ícone aparece na bandeja do Windows, perto do relógio. Clique com o botão direito → **Iniciar com o Windows** para ele abrir sozinho.
-5. *(Opcional)* Desative apps que você não quer mostrar: bandeja → **Esconder apps**, ou `"desativados": ["YouTube", "Netflix"]` na configuração.
+2. **Rode** o `discord-tracker.exe`. Na primeira vez ele mostra um guia e abre o [Discord Developer Portal](https://discord.com/developers/applications) no navegador.
+3. **Crie o seu aplicativo**: *New Application* → dê o nome que quiser (o programa troca o "Jogando ..." para a ferramenta em uso) → na página *General Information*, copie o **Application ID**.
+4. **Cole o ID**: clique com o botão direito no ícone do Discord Tracker na bandeja do Windows (perto do relógio) → **Colar Application ID**. Ele confere o número, salva e conecta, sem editar arquivo nenhum. Se precisar abrir o portal de novo, o mesmo menu tem **Abrir o Discord Developer Portal**.
+5. Pronto. Ainda no menu da bandeja, marque **Iniciar com o Windows** para ele abrir sozinho.
+6. *(Opcional)* Desative apps que você não quer mostrar: bandeja → **Esconder apps**, ou `"desativados": ["YouTube", "Netflix"]` na configuração.
 
 > **Aviso do Windows:** o `.exe` não é assinado digitalmente, então o SmartScreen pode mostrar "O Windows protegeu o computador". Clique em *Mais informações* → *Executar assim mesmo*. O código é aberto e o programa fala só com o Discord no seu PC; para ter certeza, compare o SHA-256 da release (`certutil -hashfile discord-tracker.exe SHA256`) ou compile você mesmo.
 
@@ -31,7 +32,7 @@ go build -ldflags "-s -w -H=windowsgui" -o discord-tracker.exe .
 ```
 
 ### Menu da bandeja
-Status atual · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · Abrir configuração · Sair. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
+Status atual · **Colar Application ID** · **Abrir o Discord Developer Portal** · **Mostrar** (fixar um dos apps abertos agora, ou Automático = janela em foco) · **Esconder apps** (nada deles é enviado) · **Perfil** (só os apps de um perfil da config) · **Hoje** (tempo de hoje por app) · Pausar/Retomar · Iniciar com o Windows · Abrir configuração · Sair. As escolhas ficam salvas em `%APPDATA%\discord-tracker\estado.json`.
 
 Quando você volta a um app, o tempo dele continua de onde parou (zera após 30 min fora), e o status só troca depois de 10 s com o novo app em foco.
 

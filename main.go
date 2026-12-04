@@ -28,8 +28,11 @@ func main() {
 		return
 	}
 	u := novaUI()
-	if cfg.ClientID == "" { // primeira execução: abre a config para colar o Application ID
-		abrirConfig()
+	if cfg.ClientID == "" { // primeira execução: guia o usuário até o Developer Portal
+		go func() {
+			caixa("Discord Tracker", textoBoasVindas)
+			abrirPortal()
+		}()
 	}
 	if err != nil {
 		u.status("Config inválida: " + err.Error())

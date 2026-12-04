@@ -100,8 +100,26 @@ func conectarEm(rw io.ReadWriteCloser, clientID string) (*ipc, error) {
 		if err := c.escrever(0, map[string]any{"v": 1, "client_id": clientID}); err != nil {
 			return err
 		}
-		_, _, err := c.ler() // READY
-		return err
+		op, corpo, err := c.ler() // READY
+		if err != nil {
+			return err
+		}
+		var r struct {
+			Evt     string `json:"evt"`
+			Message string `json:"message"`
+			Data    struct {
+				Message string `json:"message"`
+			} `json:"data"`
+		}
+		json.Unmarshal(corpo, &r)
+		if op == 2 || r.Evt == "ERROR" { // o Discord fecha a conexão com ID inválido
+			msg := r.Message
+			if msg == "" {
+				msg = r.Data.Message
+			}
+			return fmt.Errorf("Application ID recusado pelo Discord (%s)", msg)
+		}
+		return nil
 	})
 	if err != nil {
 		c.close()

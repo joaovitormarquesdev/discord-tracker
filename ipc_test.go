@@ -174,3 +174,19 @@ func TestTextoDoDiscord(t *testing.T) {
 		t.Error("link sem https não deve virar botão")
 	}
 }
+
+func TestHandshakeComIDInvalido(t *testing.T) {
+	cli, srv := net.Pipe()
+	d := &discordFalso{conn: srv}
+	go func() {
+		d.ler(t)
+		d.enviar(2, `{"code":4000,"message":"Invalid Client ID"}`) // CLOSE
+	}()
+	c, err := conectarEm(cli, "123")
+	if err == nil || !strings.Contains(err.Error(), "Invalid Client ID") {
+		t.Errorf("devia recusar o ID com a mensagem do Discord, veio %v", err)
+	}
+	if c != nil {
+		t.Error("não devia devolver conexão")
+	}
+}

@@ -250,6 +250,8 @@ func (u *ui) executar(apps, perfis []string) {
 				inicia.Check()
 			}
 		})
+		systray.AddMenuItem("Abrir o Discord Developer Portal", "Para criar o aplicativo e copiar o Application ID").Click(abrirPortal)
+		systray.AddMenuItem("Colar Application ID", "Usa o ID que está na área de transferência").Click(func() { u.colarID() })
 		systray.AddMenuItem("Abrir configuração", "").Click(abrirConfig)
 		systray.AddSeparator()
 		systray.AddMenuItem("Sair", "").Click(systray.Quit)
@@ -294,3 +296,17 @@ func anexarConsole() {
 
 // abrirConfig abre o config.json no programa padrão do Windows.
 func abrirConfig() { exec.Command("cmd", "/c", "start", "", caminhoConfig()).Start() }
+
+// colarID salva na config o Application ID que está na área de transferência.
+func (u *ui) colarID() {
+	id := areaDeTransferencia()
+	if !idValido(id) {
+		caixa("Discord Tracker", "A área de transferência não tem um Application ID (são de 17 a 20 números).\n\nNo Developer Portal, abra seu aplicativo, vá em \"General Information\", copie o APPLICATION ID e tente de novo.")
+		return
+	}
+	if err := gravarClientID(caminhoConfig(), id); err != nil {
+		caixa("Discord Tracker", "Não consegui salvar: "+err.Error())
+		return
+	}
+	u.status("Application ID salvo, conectando...")
+}
