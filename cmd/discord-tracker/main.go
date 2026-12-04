@@ -130,6 +130,10 @@ func rodar(cfg config, regras []regra, u *ui) {
 		case apagar_:
 			apagar()
 			u.status("Nada para mostrar")
+		case nada:
+			if !ok { // sem nada em foco que possa ser mostrado (app escondido, sem regra...)
+				u.status("Nada para mostrar")
+			}
 		case enviar:
 			if conn == nil {
 				var err error

@@ -141,7 +141,7 @@ func TestAtividadeManual(t *testing.T) {
 		if !strings.Contains(a.LargeImage, "/docs/icones/manual-") || a.Details != p {
 			t.Errorf("%q: %+v", p, a)
 		}
-		if _, err := os.Stat("docs/icones/" + strings.TrimPrefix(a.LargeImage, raw+"icones/")); err != nil {
+		if _, err := os.Stat("../../docs/icones/" + strings.TrimPrefix(a.LargeImage, raw+"icones/")); err != nil {
 			t.Errorf("%q: arquivo do ícone não existe no repositório: %v", p, err)
 		}
 	}
