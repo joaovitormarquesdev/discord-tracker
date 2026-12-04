@@ -66,3 +66,25 @@ func TestFixarApp(t *testing.T) {
 		t.Errorf("abertos: %v", ab)
 	}
 }
+
+func TestBotao(t *testing.T) {
+	_, regras, _ := carregarPadrao()
+	casos := []struct{ exe, titulo, botao, link string }{
+		{"zen", "Fix by joao · Pull Request #11 · joao/faro · GitHub", "Ver PR", "https://github.com/joao/faro/pull/11"},
+		{"zen", "Bug · Issue #10 · joao/faro · GitHub", "Ver issue", "https://github.com/joao/faro/issues/10"},
+		{"zen", "Commits · joao/faro · GitHub", "Ver repositório", "https://github.com/joao/faro"},
+		{"zen", "GitHub - joao/faro: fork", "Ver repositório", "https://github.com/joao/faro"},
+		{"zen", "joaovitormarquesdev (João Vitor) · GitHub", "Ver perfil", "https://github.com/joaovitormarquesdev"},
+		{"zen", "GitHub", "", ""}, // sem repositório no título: sem botão
+		{"Code", "a.go - app - Visual Studio Code", "", ""},
+	}
+	for _, c := range casos {
+		a, ok := montar(regras, c.exe, c.titulo, "")
+		if !ok || a.Botao != c.botao || a.Link != c.link {
+			t.Errorf("%q: botão %q %q (ok=%v); esperado %q %q", c.titulo, a.Botao, a.Link, ok, c.botao, c.link)
+		}
+	}
+	if a, _ := montar(regras, "zen", "joaovitormarquesdev (João Vitor) · GitHub", ""); a.Details != "Vendo perfil" || a.State != "joaovitormarquesdev" {
+		t.Errorf("perfil: %+v", a)
+	}
+}

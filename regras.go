@@ -16,7 +16,11 @@ type regra struct {
 	Detalhes string `json:"detalhes"` // 1ª linha (padrão: "Usando {nome}")
 	Estado   string `json:"estado"`   // 2ª linha
 	Projeto  string `json:"projeto"`  // regex com 1 grupo, aplicada ao título, que acha o projeto
+	Numero   string `json:"numero"`   // regex com 1 grupo que acha o número (PR, issue) para {num}
+	Botao    string `json:"botao"`    // texto do botão clicável (aparece no perfil para os outros)
+	Link     string `json:"link"`     // URL do botão; aceita {projeto} e {num}; sem botão se faltar algum
 	re, reT  *regexp.Regexp
+	reN      *regexp.Regexp
 }
 
 const (
@@ -30,8 +34,22 @@ const (
 	repoFim = `· ([\w.-]+/[\w.-]+)(?:@[0-9a-f]+)? · GitHub`
 )
 
-func gh(regex, detalhes string) regra {
-	return regra{Regex: regex, Nome: "GitHub", Icone: icoGitHub, Detalhes: detalhes, Estado: "{projeto}", Projeto: repoFim}
+// gh monta uma regra do GitHub. extra opcional: [0] = trecho do link depois do repositório (ex.: "/pull/{num}"), [1] = texto do botão.
+func gh(regex, detalhes string, extra ...string) regra {
+	caminho, botao := "", "Ver repositório"
+	if len(extra) > 0 {
+		caminho = extra[0]
+	}
+	if len(extra) > 1 {
+		botao = extra[1]
+	}
+	return regra{Regex: regex, Nome: "GitHub", Icone: icoGitHub, Detalhes: detalhes, Estado: "{projeto}", Projeto: repoFim,
+		Numero: `#(\d+) ·`, Botao: botao, Link: "https://github.com/{projeto}" + caminho}
+}
+
+func ghLink(r regra) regra {
+	r.Botao, r.Link = "Ver repositório", "https://github.com/{projeto}"
+	return r
 }
 
 // Ordem importa: a primeira que casar vence.
@@ -41,10 +59,10 @@ var padrao = []regra{
 	{Exe: "code", Nome: "VS Code", Icone: icoCode, Estado: "Editando {projeto}", Projeto: `(?:.* - )?(.+?) - Visual Studio Code\s*$`},
 	{Exe: "obsidian", Nome: "Obsidian", Icone: icoObsidian},
 	// GitHub, pelo título da aba. Mais específicas primeiro.
-	gh(`· Pull Request #\d+ ·`, "Revisando PR"),
+	gh(`· Pull Request #\d+ ·`, "Revisando PR", "/pull/{num}", "Ver PR"),
 	gh(`^Open a pull request`, "Abrindo PR"),
 	gh(`^Comparing `, "Comparando branches"),
-	gh(`· Issue #\d+ ·`, "Vendo issue"),
+	gh(`· Issue #\d+ ·`, "Vendo issue", "/issues/{num}", "Ver issue"),
 	gh(`^New Issue ·`, "Criando issue"),
 	gh(`· [\w.-]+/[\w.-]+@[0-9a-f]{7,} · GitHub`, "Vendo commit"),
 	gh(`^Commits ·`, "Vendo commits"),
@@ -56,9 +74,11 @@ var padrao = []regra{
 	gh(`^Security ·|^Dependabot `, "Vendo segurança"),
 	gh(`^Insights ·|^Pulse `, "Vendo métricas"),
 	gh(` at [\w./-]+ · [\w.-]+/[\w.-]+ · GitHub`, "Lendo código"),
-	{Regex: `^GitHub - `, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo repositório", Estado: "{projeto}", Projeto: `GitHub - ([\w.-]+/[\w.-]+)`},
+	ghLink(regra{Regex: `^GitHub - `, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo repositório", Estado: "{projeto}", Projeto: `GitHub - ([\w.-]+/[\w.-]+)`}),
+	// Perfil: "usuario (Nome) · GitHub"
+	{Regex: `^[\w-]+ \(.+\) · GitHub`, Nome: "GitHub", Icone: icoGitHub, Detalhes: "Vendo perfil", Estado: "{projeto}", Projeto: `^([\w-]+) \(`, Botao: "Ver perfil", Link: "https://github.com/{projeto}"},
 	{Exe: "githubdesktop", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub Desktop"},
-	{Titulo: "github", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub", Estado: "{projeto}", Projeto: `([\w.-]+/[\w.-]+)`},
+	ghLink(regra{Titulo: "github", Nome: "GitHub", Icone: icoGitHub, Detalhes: "No GitHub", Estado: "{projeto}", Projeto: `([\w.-]+/[\w.-]+)`}),
 	{Exe: "openbot", Nome: "OpenBot", Icone: "openbot"}, // "openbot" = chave do asset enviado no Portal (Rich Presence > Recursos de arte)
 	{Exe: terminais, Nome: "Terminal", Icone: icoTerminal, Detalhes: "No terminal"},
 }
@@ -68,6 +88,11 @@ func (r *regra) preparar() bool {
 	var err error
 	if r.Regex != "" {
 		if r.reT, err = regexp.Compile("(?i)" + r.Regex); err != nil {
+			return false
+		}
+	}
+	if r.Numero != "" {
+		if r.reN, err = regexp.Compile(r.Numero); err != nil || r.reN.NumSubexp() < 1 {
 			return false
 		}
 	}
@@ -111,17 +136,28 @@ func montar(regras []regra, exe, titulo, apenas string) (a activity, ok bool) {
 				projeto = strings.TrimSpace(m[1])
 			}
 		}
+		num := ""
+		if r.reN != nil {
+			if m := r.reN.FindStringSubmatch(titulo); m != nil {
+				num = m[1]
+			}
+		}
 		det := r.Detalhes
 		if det == "" {
 			det = "Usando {nome}"
 		}
-		return activity{
+		a = activity{
 			Name:       r.Nome,
 			Details:    expandir(det, r.Nome, projeto),
 			State:      expandir(r.Estado, r.Nome, projeto),
 			LargeImage: r.Icone,
 			LargeText:  r.Nome,
-		}, true
+		}
+		if r.Link != "" && r.Botao != "" && !(strings.Contains(r.Link, "{projeto}") && projeto == "") && !(strings.Contains(r.Link, "{num}") && num == "") {
+			a.Botao = r.Botao
+			a.Link = strings.NewReplacer("{projeto}", projeto, "{num}", num).Replace(r.Link)
+		}
+		return a, true
 	}
 	return activity{}, false
 }

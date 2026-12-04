@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // activity é o que aparece no perfil. Textos vazios (ou com menos de 2 letras) são omitidos:
@@ -16,7 +17,9 @@ type activity struct {
 	Name                  string // título do status ("Jogando <Name>"); vazio = nome do app no Portal
 	Details, State        string
 	LargeImage, LargeText string
-	Start                 int64 // segundos desde 1970; 0 = sem contador
+	Start                 int64  // segundos desde 1970; 0 = sem contador
+	Botao, Link           string // botão clicável (aparece no perfil para os outros; precisa de https)
+	Exibir                int    // o que aparece na lista de membros: 0 nome do app, 1 segunda linha, 2 primeira linha
 }
 
 // ipc fala o protocolo local do Discord (RPC por pipe): quadros de 8 bytes de cabeçalho + JSON.
@@ -91,6 +94,12 @@ func (c *ipc) definir(a *activity) error {
 		}
 		if len(assets) > 0 {
 			act["assets"] = assets
+		}
+		if a.Botao != "" && len(a.Botao) >= 2 && strings.HasPrefix(a.Link, "https://") {
+			act["buttons"] = []map[string]string{{"label": a.Botao, "url": a.Link}}
+		}
+		if a.Exibir > 0 {
+			act["status_display_type"] = a.Exibir
 		}
 		if a.Start > 0 {
 			act["timestamps"] = map[string]any{"start": a.Start}

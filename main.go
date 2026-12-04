@@ -93,7 +93,7 @@ func rodar(cfg config, regras []regra, u *ui) {
 			continue
 		}
 		foraDesde = time.Time{}
-		chave := a.Name + "|" + a.Details + "|" + a.State
+		chave := a.Name + "|" + a.Details + "|" + a.State + "|" + a.Link
 		if chave == enviado || time.Since(ultimoEnvio) < minEntre {
 			continue
 		}
@@ -109,6 +109,17 @@ func rodar(cfg config, regras []regra, u *ui) {
 			inicio = time.Now()
 		}
 		a.Start = inicio.Unix()
+		switch cfg.ExibirNaLista {
+		case "nome":
+			a.Exibir = 0
+		case "estado":
+			a.Exibir = 1
+		default:
+			a.Exibir = 2
+		}
+		if cfg.SemBotoes {
+			a.Botao, a.Link = "", ""
+		}
 		if err := conn.definir(&a); err != nil {
 			conn.close()
 			conn = nil

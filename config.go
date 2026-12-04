@@ -7,8 +7,10 @@ import (
 )
 
 type config struct {
-	ClientID string  `json:"client_id"`
-	Regras   []regra `json:"regras"` // suas regras vêm antes das padrão
+	ClientID      string  `json:"client_id"`
+	ExibirNaLista string  `json:"exibir_na_lista"` // lista de membros mostra: "detalhes" (padrão), "estado" ou "nome"
+	SemBotoes     bool    `json:"sem_botoes"`      // true = não envia o botão com link
+	Regras        []regra `json:"regras"`          // suas regras vêm antes das padrão
 }
 
 func caminhoConfig() string {

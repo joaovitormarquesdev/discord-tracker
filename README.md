@@ -21,6 +21,8 @@ Em vez de configurar o status à mão, o Discord Tracker olha a janela em foco e
 | OpenBot | Usando OpenBot | programa `OpenBot` |
 | Terminal | No terminal | CMD, PowerShell, Windows Terminal |
 
+No GitHub também aparece um **botão clicável** no perfil (para outras pessoas; o Discord não mostra o botão no seu próprio perfil): Ver PR, Ver issue, Ver repositório ou Ver perfil. Em "Perfil" o título da aba é "usuário (Nome)".
+
 Funciona com a **aba ativa** do navegador (o título da janela traz o título da aba). Só o nome do repositório vai para o Discord, nunca o título da página.
 
 ## Início rápido
@@ -46,10 +48,11 @@ Arquivo `%APPDATA%\discord-tracker\config.json` (criado na primeira execução):
   ]
 }
 ```
-Suas regras valem antes das padrão. Campos: `exe` (programas, minúsculas, sem `.exe`, separados por vírgula), `titulo` (trecho do título), `regex` (o título precisa casar), `nome`, `icone` (URL de PNG), `detalhes` e `estado` (aceitam `{nome}` e `{projeto}`) e `projeto` (regex com 1 grupo aplicada ao título). Para ver o que seria enviado agora: `.\discord-tracker.exe --teste`.
+Opções gerais: `"exibir_na_lista"` (`"detalhes"` padrão, `"estado"` ou `"nome"`) escolhe o que aparece na lista de membros, e `"sem_botoes": true` desliga o botão com link. Suas regras valem antes das padrão. Campos: `exe` (programas, minúsculas, sem `.exe`, separados por vírgula), `titulo` (trecho do título), `regex` (o título precisa casar), `nome`, `icone` (URL de PNG), `detalhes` e `estado` (aceitam `{nome}` e `{projeto}`) e `projeto` (regex com 1 grupo aplicada ao título), `numero` (idem, para `{num}`), `botao` e `link` (botão clicável; aceita `{projeto}` e `{num}`). Para ver o que seria enviado agora: `.\discord-tracker.exe --teste`.
 
 ## Privacidade
 - Só as ferramentas das regras são enviadas. Navegador (fora do GitHub), jogos e o resto são ignorados; depois de 30 s fora da lista, o status some.
+- O botão do GitHub leva o nome do repositório no link: em repositório privado isso expõe o nome dele. Use `"sem_botoes": true` se não quiser.
 - Sem conta, sem token de usuário, sem telemetria. Os ícones são links que o próprio Discord carrega.
 
 ## Desenvolvimento
